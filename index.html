@@ -692,8 +692,8 @@ p{margin:0}
 #treff button:hover,#treff button:focus-visible{background:#eef3f2;outline-offset:-3px}
 #treff b{display:block;font-weight:600;line-height:1.25}#treff span{font-size:14px;color:var(--dus)}
 #treff .info{padding:14px 18px;color:var(--dus)}
-.zoom{position:absolute;z-index:800;right:12px;bottom:44px;display:grid;background:#fff;border:1px solid var(--linje);border-radius:4px}
-.zoom button{width:46px;height:46px;font-size:24px;line-height:1}.zoom button+button{border-top:1px solid var(--linje)}
+.zoom{position:absolute;z-index:800;right:8px;bottom:5px;display:flex;background:#fff;border:1px solid var(--linje);border-radius:4px}
+.zoom button{width:46px;height:44px;font-size:24px;line-height:1}.zoom button+button{border-left:1px solid var(--linje)}
 .panel{background:#fff;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:12px;z-index:950}
 .panel .hint{color:var(--dus);font-size:15px;line-height:1.4}
 .rad{display:flex;gap:10px;align-items:center}
@@ -735,11 +735,14 @@ p{margin:0}
 #stor button{position:fixed;top:12px;right:12px;background:#fff;color:var(--ink);padding:0 18px;border-radius:4px;font-weight:600}
 @media(min-width:900px){
  .app{grid-template:minmax(0,1fr)/minmax(0,1fr) 380px}
- .panel{padding:36px 30px;align-content:start;gap:20px}.panel h1{font-size:36px}.panel .rad{flex-wrap:wrap}.hoved{width:100%}
+ .panel{padding:36px 30px;align-content:start;gap:20px}.panel h1{font-size:36px}.panel .rad{flex-wrap:wrap}.panel .hoved{flex:1 0 100%}
  .visinn{grid-template-columns:minmax(0,1fr) 360px;gap:20px 56px;padding:22px 32px 40px}.topp{grid-column:1/-1}
  .arkbredde{width:min(100%,58dvh)}.arkbredde.ligg{width:100%}.kontroll{align-self:center}
 }
 @media(max-width:899px){.panel h1{font-size:19px}.arkbredde{width:min(100%,38dvh)}.arkbredde.ligg{width:100%}.visinn{gap:14px;padding-top:6px}}
+@media(max-width:360px){.panel{padding-inline:12px}.panel .valg button{padding:0 11px}.panel .rad{flex-wrap:wrap}.panel .hoved{flex:1 0 100%}.panel .valg{width:100%}.panel .valg button{flex:1}.rutenett{grid-template-columns:repeat(3,1fr)}}
+@media(max-height:480px) and (orientation:landscape){.app{grid-template:minmax(0,1fr)/minmax(0,1fr) 270px}.panel{align-content:center;padding:12px}.panel .rad{flex-wrap:wrap}.panel .hoved{flex:1 0 100%}.panel .kred{display:none}.sok input{height:44px}.sok .tom{top:0}
+ .visinn{grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:8px 24px}.topp{grid-column:1/-1}.arkbredde{width:min(100%,56dvh)}.arkbredde.ligg{width:min(100%,100dvh)}.kontroll{align-self:start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <main class="app">
@@ -767,7 +770,7 @@ p{margin:0}
   <div class="brytere"><label><input type="checkbox" id="v_navn">Navn</label><label><input type="checkbox" id="v_vei">Veier</label><label><input type="checkbox" id="v_prikk">Prikk</label></div>
   <label>Tittel på kartet<input id="tittel" maxlength="40" autocomplete="off"></label>
   <p class="merk" id="merk">Dette er en rask forhåndsvisning. Det ferdige kartet får finere skygger, flere navn og mer detaljert havbunn. Trykk på kartet for å se det stort.</p>
-  <button class="hoved" id="kopier">Kopier utsnittet</button>
+  <button class="hoved" id="kopier">Kopier lenke til kartet</button>
   <p class="merk" id="kopiert" role="status"></p>
  </div>
 </div></section>
@@ -795,7 +798,7 @@ const kart=L.map('kart',{zoomControl:false,attributionControl:false,zoomSnap:0,z
 if(!DEMO)L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',{maxNativeZoom:18,maxZoom:18}).addTo(kart);
 const prikk=L.circleMarker([0,0],{radius:8,color:'#fff',weight:3,fillColor:'#b5441f',fillOpacity:1,interactive:false}).addTo(kart);
 const settPrikk=p=>{v.prikk=p;prikk.setLatLng(p)};
-const rammemaal=()=>{const f=document.querySelector('.kartfelt'),b=f.clientWidth,h=f.clientHeight,t=78,n=46,s=Math.min(28,b*.07),a=v.ligg?1/1.4:1.4;
+const rammemaal=()=>{const f=document.querySelector('.kartfelt'),b=f.clientWidth,h=f.clientHeight,t=$('sok').offsetHeight+26,n=54,s=Math.min(28,b*.07),a=v.ligg?1/1.4:1.4;
  let w=b-2*s,hh=w*a; if(hh>h-t-n){hh=h-t-n;w=hh/a}
  return{x:(b-w)/2,y:t+(h-t-n-hh)/2,w,h:hh}};
 let rm;
@@ -839,7 +842,7 @@ const sokEtter=async q=>{const e=q.match(/^(.*?)[\s,]*(?:gnr\.?\s*)?(\d+)\s*\/\s
 const visTreff=(l,info)=>{const u=$('treff');u.replaceChildren();u.hidden=false;
  if(!l?.length){const li=document.createElement('li');li.className='info';li.textContent=info||'Fant ingen steder. Prøv et sted i nærheten.';u.append(li);return}
  for(const t of l){const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');n.textContent=t.navn;s.textContent=t.info;b.append(n,s);b.onclick=()=>velg(t);li.append(b);u.append(li)}};
-const velg=t=>{sokNr++;$('treff').hidden=true;$('sok').value=t.navn;$('sok').blur();v.sted=t.tittel||t.navn;$('tittel').value='';$('overskrift').textContent=v.sted;if(t.demo)v.demo=t.demo,visDemo();settPrikk([t.la,t.lo]);gaaTil(t.la,t.lo)};
+const velg=t=>{sokNr++;$('treff').hidden=true;$('sok').value=t.navn;$('sok').blur();v.sted=t.tittel||t.navn;v.egen=false;$('tittel').value='';$('overskrift').textContent=v.sted;if(t.demo)v.demo=t.demo,visDemo();settPrikk([t.la,t.lo]);gaaTil(t.la,t.lo)};
 const kjorSok=async()=>{const q=$('sok').value.trim();$('tom').hidden=!q;const nr=++sokNr;if(q.length<2){$('treff').hidden=true;return}
  try{const r=await sokEtter(q);if(nr===sokNr)visTreff(r.l,r.info)}catch{if(nr===sokNr)visTreff([],'Søket svarer ikke. Sjekk nettet og prøv igjen.')}};
 $('sok').oninput=()=>{clearTimeout(st);st=setTimeout(kjorSok,260)};
@@ -868,8 +871,11 @@ const hentTerreng=async(u,ligg)=>{const w=ligg?1120:800,h=ligg?800:1120,url=DEMO
  const hent=async()=>{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return lesTiff(await r.arrayBuffer())};return hent().catch(hent)};
 const hentEtt=async(k,u,ligg)=>{if(k==='terreng')return hentTerreng(u,ligg);const[tj,l,b,ekstra]=LAG[k]||EKSTRA[k],w=ligg?Math.round(b*1.4):b,h=ligg?b:Math.round(b*1.4);
  if(DEMO){const n=v.demo+'_'+k,bb=DEMO.steder[v.demo].bb,i=await(demoBilder[n]??=fetch(DEMO.mappe+n+'.webp').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>bildeFra(URL.createObjectURL(b)))),c=lerret(w,h),s=i.naturalWidth/(bb[2]-bb[0]),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,(u.x0-bb[0])*s,(bb[3]-u.y1)*s,(u.x1-u.x0)*s,(u.y1-u.y0)*s,0,0,w,h);return c}
- const url=`${WMS}${tj}?service=WMS&version=1.3.0&request=GetMap&layers=${l}&styles=&crs=EPSG:3857&bbox=${[u.x0,u.y0,u.x1,u.y1].map(n=>n.toFixed(1)).join(',')}&width=${w}&height=${h}&format=image/png&transparent=true${ekstra}`.replaceAll('SONE',u.lo<12?'25832':'25833'); // sone 33-tjenesten dekker resten av landet
+ const url=`${WMS}${tj}?service=WMS&version=1.3.0&request=GetMap&layers=${l}&styles=&crs=EPSG:3857&bbox=${[u.x0,u.y0,u.x1,u.y1].map(n=>n.toFixed(1)).join(',')}&width=${w}&height=${h}&format=image/png&transparent=true${ekstra}`.replaceAll('SONE',u.lo<10.5?'25832':'25833'); // sone 33-tjenesten dekker resten av landet
  return bildeFra(url,true).catch(()=>bildeFra(url,true))};
+// hvor mange av fem punkter i utsnittet ligger i en norsk kommune (sjoeomraader er med)
+const dekning=async u=>{if(DEMO)return 5;const g=y=>(2*Math.atan(Math.exp(y/R))-Math.PI/2)*180/Math.PI,p=[[.5,.5],[.12,.12],[.88,.12],[.12,.88],[.88,.88]].map(([a,b])=>[g(u.y0+(u.y1-u.y0)*b),(u.x0+(u.x1-u.x0)*a)/R*180/Math.PI]);
+ const r=await Promise.all(p.map(([la,lo])=>fetch(`https://api.kartverket.no/kommuneinfo/v1/punkt?nord=${la.toFixed(5)}&ost=${lo.toFixed(5)}&koordsys=4258`,{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?1:r.status===404?0:1,()=>1)));return r.reduce((a,b)=>a+b,0)};
 const hentLag=async(u,ligg,framdrift)=>{const n=Object.keys(LAG);let f=0;const ut={},borte=[];
  await Promise.all(n.map(async k=>{try{ut[k]=await hentEtt(k,u,ligg)}catch(e){if(LAG[k][4])throw e;borte.push(k)}framdrift(++f/n.length)}));ut.borte=borte;return ut};
 
@@ -929,10 +935,14 @@ const havbunn=(l,w,h,bkm)=>{const G=4,gw=Math.round(w/G),gh=Math.round(h/G),N=gw
   const c=dy[j+3]>250?slag[dy[j]]:-1;if(v<400&&c<0){hav[i]=0;continue}hav[i]=1;lo[i]=0;hi[i]=9999;if(c>=0){lo[i]=DYBDER[c][1];hi[i]=DYBDER[c][2];hav[i]=2;ko.push(i)}}
  // vann som henger sammen med sjoeen er sjoe, resten er innsjoeer
  for(let q=0;q<ko.length;q++){const i=ko[q],x=i%gw;for(const n of[x?i-1:-1,x<gw-1?i+1:-1,i-gw,i+gw])if(n>=0&&n<N&&hav[n]===1){hav[n]=3;ko.push(n)}}
- let z=new Float32Array(N);for(let i=0;i<N;i++)if(hav[i]>1)z[i]=hav[i]===2?(lo[i]+hi[i])/2:3;
+ // brede felt med laveste dybdeklasse langt fra land er grovt maalt (sjoekartet oppgir feks 0,5-150 m), saa der bestemmer naboene
+ const land=new Uint8Array(N);for(let i=0;i<N;i++)land[i]=hav[i]>1?0:1;let D=new Uint8Array(land);for(let k=0;k<7;k++){const E=new Uint8Array(D);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=y*gw+x;if(D[i])continue;if((x&&D[i-1])||(x<gw-1&&D[i+1])||(y&&D[i-gw])||(y<gh-1&&D[i+gw]))E[i]=1}D=E}
+ const fri=new Uint8Array(N);for(let i=0;i<N;i++)if(hav[i]===2&&hi[i]===5&&!D[i]){fri[i]=1;lo[i]=0;hi[i]=150}
+ let z=new Float32Array(N);for(let i=0;i<N;i++)if(hav[i]>1)z[i]=fri[i]?0:hav[i]===2?(lo[i]+hi[i])/2:3;
  const glatt=(a,sg,m)=>{const r=Math.max(1,Math.round(sg)),t=new Float32Array(N),n=new Float32Array(N),u=new Float32Array(N),o=new Float32Array(N);const kj=(src,dst,dx)=>{const L=dx?gw:gh,M=dx?gh:gw,st=dx?1:gw,os=dx?gw:1;for(let q=0;q<M;q++){let su=0,b=q*os;for(let k=-r;k<=r;k++)su+=src[b+Math.min(L-1,Math.max(0,k))*st];for(let k=0;k<L;k++){dst[b+k*st]=su/(2*r+1);su+=src[b+Math.min(L-1,k+r+1)*st]-src[b+Math.max(0,k-r)*st]}}};
   for(let i=0;i<N;i++){n[i]=m[i];t[i]=a[i]*m[i]}for(let k=0;k<2;k++){kj(t,u,1);kj(u,t,0);kj(n,o,1);kj(o,n,0)}for(let i=0;i<N;i++)t[i]=n[i]>1e-4?t[i]/n[i]:0;return t};
  const alt=new Float32Array(N).fill(1),sj=new Float32Array(N);for(let i=0;i<N;i++)sj[i]=hav[i]>1?1:0;
+ if(fri.includes(1)){const kj=new Float32Array(N);for(let i=0;i<N;i++)kj[i]=hav[i]===2&&!fri[i]?1:0;for(const sg of[60,30,14]){const g=glatt(z,sg,kj);for(let i=0;i<N;i++)if(fri[i]&&g[i]>0)z[i]=Math.min(150,g[i])}}
  for(const sg of[14,10,7,5,4,3,3,2,2,2,1,1]){const g=glatt(z,sg,alt);for(let i=0;i<N;i++)z[i]=sj[i]?Math.min(hi[i],Math.max(lo[i],g[i])):0}
  z=glatt(z,1.2,sj);
  // skygge av den utregnede flaten, samme lysretning som Kartverket (nordvest)
@@ -958,15 +968,15 @@ const flatelag=(p,S)=>{const hvit=i=>p.are[i]>250&&p.are[i+1]>250&&p.are[i+2]>25
  g.putImageData(d,0,0);return mykt(c,p.w,p.h,2.5)};
 const sky=(b,W,H,del)=>{const c=lerret(W/del,H/del),g=c.getContext('2d');g.imageSmoothingQuality='high';let s=b,w=b.width||b.naturalWidth,h=b.height||b.naturalHeight;while(w/2>c.width){const t=lerret(w/2,h/2),tg=t.getContext('2d');tg.drawImage(s,0,0,t.width,t.height);s=t;w=t.width;h=t.height}g.drawImage(s,0,0,c.width,c.height);return c};
 // Koter regnet ut fra ekte hoeyder. Fargen foelger laveste og hoeyeste punkt i utsnittet, og avstanden mellom kotene foelger hvor bratt det er
-const NIVAA=[5,10,20,30,50,75,100,150,200,250,300,400,500,700], AVSTAND=[2,5,10,20,25,50];
+const NIVAA=[5,10,20,30,50,75,100,150,200,250,300,400,500,700], AVSTAND=[5,10,20,25,50];
 const myk=(z,w,h,n)=>{let a=z;for(let k=0;k<n;k++){const b=new Float32Array(a.length),c=new Float32Array(a.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;b[i]=(a[x?i-1:i]+2*a[i]+a[x<w-1?i+1:i])/4}for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;c[i]=(b[y?i-w:i]+2*b[i]+b[y<h-1?i+w:i])/4}a=c}return a};
 // finner linjene for alle nivaaer: nivaa -> Path2D
 const isolinjer=(z,w,h,nivaa,sx,sy,vann)=>{const ut=nivaa.map(()=>new Path2D),n=nivaa.length;
  for(let y=0;y<h-1;y++)for(let x=0;x<w-1;x++){const i=y*w+x;if(vann&&vann[i*4+3]>127&&vann[i*4+7]>127&&vann[(i+w)*4+3]>127&&vann[(i+w)*4+7]>127)continue;const a=z[i],b=z[i+1],c=z[i+w+1],d=z[i+w],lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);if(hi<=nivaa[0]||lo===hi)continue;
   for(let k=0;k<n;k++){const L=nivaa[k];if(L<=lo)continue;if(L>hi)break;const P=[];if((a<L)!==(b<L))P.push(x+(L-a)/(b-a),y);if((b<L)!==(c<L))P.push(x+1,y+(L-b)/(c-b));if((c<L)!==(d<L))P.push(x+(L-d)/(c-d),y+1);if((d<L)!==(a<L))P.push(x,y+(L-a)/(d-a));
    for(let j=0;j+3<P.length;j+=4){ut[k].moveTo((P[j]+.5)*sx,(P[j+1]+.5)*sy);ut[k].lineTo((P[j+2]+.5)*sx,(P[j+3]+.5)*sy)}}}return ut};
-const terrengtall=(T,bkm)=>{if(T.tall)return T.tall;const{w,h}=T,z=myk(T.z,w,h,2),m=bkm*1000/w,pr=[];let sum=0,n=0;for(let y=1;y<h-1;y+=3)for(let x=1;x<w-1;x+=3){const i=y*w+x;if(z[i]<1)continue;pr.push(z[i]);sum+=Math.hypot(z[i+1]-z[i-1],z[i+w]-z[i-w])/(2*m);n++}pr.sort((a,b)=>a-b);
- const lav=n?pr[Math.floor(n*.01)]:0,hoy=n?pr[Math.floor(n*.995)]:1,maal=(n?sum/n:.1)*bkm*1000/135,e=AVSTAND.reduce((a,b)=>Math.abs(Math.log(b/maal))<Math.abs(Math.log(a/maal))?b:a);return T.tall={z,lav,hoy:Math.max(hoy,lav+30),e}};
+const terrengtall=(T,bkm)=>{if(T.tall)return T.tall;const{w,h}=T,z=myk(T.z,w,h,4),grov=myk(z,w,h,14),m=bkm*1000/w,pr=[];let sum=0,n=0;for(let y=1;y<h-1;y+=3)for(let x=1;x<w-1;x+=3){const i=y*w+x;if(z[i]<1)continue;pr.push(z[i]);sum+=Math.hypot(grov[i+1]-grov[i-1],grov[i+w]-grov[i-w])/(2*m);n++}pr.sort((a,b)=>a-b);
+ const lav=n?pr[Math.floor(n*.01)]:0,hoy=n?pr[Math.floor(n*.995)]:1,maal=(n?sum/n:.1)*bkm*1000/105,e=AVSTAND.reduce((a,b)=>Math.abs(Math.log(b/maal))<Math.abs(Math.log(a/maal))?b:a);return T.tall={z,lav,hoy:Math.max(hoy,lav+30),e}};
 const tegnKoter=(m,T,vann,B,W,H,[,,,farger,sjofarge,styrke=1],glod,bkm)=>{const{z,lav,hoy,e}=terrengtall(T,bkm),K=lerret(W,H),k=K.getContext('2d'),f=rampe([[0,farger[0]],[.5,farger[1]],[1,farger[2]]],256,1);k.lineCap='round';
  // sjoeen ligger i bakgrunnen: faerre og svakere linjer som blekner mot dypet
  const J=lerret(W,H),j=J.getContext('2d');if(B){j.lineCap='round';j.strokeStyle=sjofarge;j.lineWidth=glod?1.4:1.3;const N=[10,20,50,100,200,300,400,600],L=isolinjer(B.z,B.gw,B.gh,N,W/B.gw,H/B.gh);N.forEach((q,i)=>{j.globalAlpha=(glod?.8:.75)*(1-.55*Math.min(1,q/B.dyp));j.stroke(L[i])})}
@@ -1008,13 +1018,25 @@ const tegn=(mal,l,u,ligg,stil)=>{const S=stilNaa(),vis=v.vis,koter=S.ekstra==='t
 
 /* ---------- forhåndsvisning ---------- */
 const grad=(n,p,m)=>`${tall(Math.abs(n),4)}° ${n<0?m:p}`;
-const settTittel=()=>{$('ptittel').textContent=$('tittel').value.trim()||v.sted;$('pundert').textContent=`${grad(v.prikk[0],'N','S')}   ${grad(v.prikk[1],'Ø','V')}`};
+const innenfor=(u,[la,lo])=>{const x=mx(lo),y=my(la);return x>u.x0&&x<u.x1&&y>u.y0&&y<u.y1};
+const settTittel=()=>{const u=v.utsnitt,p=u&&!innenfor(u,v.prikk)?[u.la,u.lo]:v.prikk;$('ptittel').textContent=$('tittel').value.trim()||v.sted;$('pundert').textContent=`${grad(p[0],'N','S')}   ${grad(p[1],'Ø','V')}`};
+// har kunden dratt kartet bort fra stedet, finner vi navnet paa det som ligger midt i rammen
+const TYPER=['By','Tettsted','Tettsteddel','Tettbebyggelse','Bygdelag (bygd)','Bygd','Grend','Fjell','Fjellområde','Øy','Øy i sjø','Dal','Fjord','Innsjø','Gard'];
+const finnNavn=async u=>{const r=await jsn(`https://ws.geonorge.no/stedsnavn/v1/punkt?nord=${u.la.toFixed(5)}&ost=${u.lo.toFixed(5)}&koordsys=4258&radius=${Math.min(5000,Math.round(Math.min(u.bkm,u.hkm)*300))}&utkoordsys=4258&treffPerSide=500`);
+ const l=(r.navn||[]).map(x=>{const t=TYPER.indexOf(x.navneobjekttype);return{n:x.stedsnavn?.[0]?.skrivemåte,p:(t<0?30:t<7?t*1.2:8+t)+x.meterFraPunkt/900}}).filter(x=>x.n).sort((a,b)=>a.p-b.p);return l[0]?.n};
+const lagLenke=()=>{const u=v.utsnitt;if(!u)return location.href;const q=['k1',u.la.toFixed(5),u.lo.toFixed(5),Math.min(u.bkm,u.hkm).toFixed(2),v.ligg?'l':'s',v.stil,v.farge[v.stil]||'',''+v.vis.navn+v.vis.vei+v.vis.prikk,v.prikk.map(n=>n.toFixed(5)).join('_'),encodeURIComponent($('ptittel').textContent)];return location.href.split('#')[0]+'#'+q.join(',')};
+const husk=()=>{if(DEMO||$('vis').hidden)return;try{history.replaceState({vis:1},'',lagLenke())}catch{}};
+
 const lag=async()=>{const nr=++v.jobb,u=utsnitt(),ligg=v.ligg,t=performance.now();v.utsnitt=u;v.lag=null;
  $('vis').hidden=false;$('vis').scrollTop=0;$('laster').hidden=false;$('strek').style.width='4%';$('lastetekst').textContent='Henter fjell og hav';$('tid').textContent='';$('kopiert').textContent='';$('ark').classList.toggle('ligg',ligg);
- const c=$('lerret');c.width=ligg?2800:2000;c.height=ligg?2000:2800;if(!$('tittel').value)$('tittel').value=v.sted;settTittel();
+ const c=$('lerret');c.width=ligg?2800:2000;c.height=ligg?2000:2800;if(!v.egen){if(!innenfor(u,v.prikk)&&!DEMO){v.sted='Mitt sted';finnNavn(u).then(n=>{if(n&&nr===v.navnJobb&&!v.egen){v.sted=n;$('tittel').value=n;$('overskrift').textContent=n;settTittel();husk()}}).catch(()=>{})}$('tittel').value=v.sted}v.navnJobb=nr;settTittel();
+ if(!DEMO&&!history.state?.vis)try{history.pushState({vis:1},'',lagLenke())}catch{}const dek=dekning(u);
  try{const l=await hentLag(u,ligg,f=>{if(nr===v.jobb)$('strek').style.width=4+f*90+'%'});if(nr!==v.jobb)return;
+  const antall=await dek;if(nr!==v.jobb)return;if(!antall){$('strek').style.width='0';$('lastetekst').textContent='Vi har ikke kart over dette området ennå. Kartene dekker Fastlands-Norge og kysten.';return}
   const t1=performance.now();$('lastetekst').textContent='Tegner kartet';await new Promise(r=>setTimeout(r,20));if(nr!==v.jobb)return;l.ligg=ligg;const ek=stilNaa().ekstra;if(ek)l[ek]=await hentEtt(ek,u,ligg);if(nr!==v.jobb)return;tegn(c,l,u,ligg,v.stil);v.lag=l;merkValg();$('laster').hidden=true;
   $('tid').textContent=`Klar på ${tall((performance.now()-t)/1000)} s`;window.sisteTid={hent:t1-t,tegn:performance.now()-t1,borte:l.borte};
+  if(antall<5)$('kopiert').textContent='Deler av utsnittet ligger utenfor Norge. Der mangler skog, veier og navn.';
+  husk();if(!l.terreng&&!DEMO)l.terrengP=hentTerreng(u,ligg).catch(()=>null); // hentes paa forhaand, saa Strek og Gloed kommer fort
   if(l.borte.length)$('kopiert').textContent='Noen kartlag svarte ikke, så forhåndsvisningen mangler litt.'
  }catch(e){if(nr!==v.jobb)return;console.error(e);$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarte ikke. Gå tilbake og prøv igjen.'}};
 const STILNAVN={dag:'Dag',dus:'Dus',kveld:'Kveld',vinter:'Vinter',turkart:'Turkart',relieff:'Relieff',strek:'Strek',glod:'Glød'};
@@ -1023,20 +1045,26 @@ const merkValg=()=>{document.querySelectorAll('[data-stil]').forEach(b=>b.setAtt
  for(const k of['navn','vei','prikk']){$('v_'+k).checked=!!v.vis[k];$('v_'+k).disabled=stilNaa().laast&&k!=='prikk'}};
 const tegnNaa=async()=>{const l=v.lag;if(!l)return;const nr=++v.jobb,e=stilNaa().ekstra;
  if(e&&!l[e]){$('laster').hidden=false;$('strek').style.width='45%';$('lastetekst').textContent=e==='terreng'?'Henter ekte høyder':'Henter turkartet';
-  try{l[e]=await hentEtt(e,v.utsnitt,l.ligg)}catch{if(nr===v.jobb){$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarte ikke. Velg stilen en gang til.'}return}if(nr!==v.jobb)return}
- $('laster').hidden=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);merkValg()};
+  try{l[e]=(e==='terreng'&&await l.terrengP)||await hentEtt(e,v.utsnitt,l.ligg)}catch{if(nr===v.jobb){$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarte ikke. Velg stilen en gang til.'}return}if(nr!==v.jobb)return}
+ $('laster').hidden=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);merkValg();husk()};
 const stil=s=>{v.stil=s;v.vis={...stilNaa().std};merkValg();return tegnNaa()};
 document.querySelectorAll('[data-stil]').forEach(b=>b.onclick=()=>stil(b.dataset.stil));
 for(const k of['navn','vei','prikk'])$('v_'+k).onchange=e=>{v.vis[k]=e.target.checked?1:0;tegnNaa()};
 merkValg();
 $('se').onclick=()=>{const g=$('se').dataset.gjor,u=utsnitt();if(g==='vis')return lag();const D=DEMO?.steder[v.demo];gaaTil(g==='inn'?D?.la??v.prikk[0]:u.la,g==='inn'?D?.lo??v.prikk[1]:u.lo,g==='inn'?START_KM:MIN_KM*1.15)};
-$('tilbake').onclick=()=>{v.jobb++;$('vis').hidden=true;$('se').focus()};
-$('tittel').oninput=settTittel;
+const lukkVis=()=>{v.jobb++;$('vis').hidden=true;$('stor').hidden=true;$('se').focus()};
+$('tilbake').onclick=()=>{if(history.state?.vis&&!v.fraLenke)history.back();else{v.fraLenke=0;try{history.replaceState(null,'',location.href.split('#')[0])}catch{}lukkVis()}};
+addEventListener('popstate',()=>{if(!$('stor').hidden){$('stor').hidden=true;try{history.pushState({vis:1},'',lagLenke())}catch{}}else if(!$('vis').hidden)lukkVis()});
+$('tittel').oninput=()=>{v.egen=!!$('tittel').value.trim();settTittel();husk()};
 $('bilde').onclick=()=>{if(!v.lag)return;const a=$('lerret'),b=$('storl');b.width=a.width;b.height=a.height;b.getContext('2d',{willReadFrequently:true}).drawImage(a,0,0);$('stor').hidden=false;const s=$('stor');s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;$('lukk').focus()};
 $('lukk').onclick=()=>{$('stor').hidden=true;$('bilde').focus()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('stor').hidden)$('lukk').click()});
 const bestilling=()=>{const u=v.utsnitt;return JSON.stringify({kartvelger:1,tittel:$('ptittel').textContent,stil:v.stil,farge:v.farge[v.stil],vis:v.vis,retning:v.ligg?'liggende':'staaende',midt:[+u.la.toFixed(6),+u.lo.toFixed(6)],km:[+u.bkm.toFixed(3),+u.hkm.toFixed(3)],prikk:v.prikk.map(n=>+n.toFixed(6))})};
-$('kopier').onclick=async()=>{const t=bestilling();try{await navigator.clipboard.writeText(t);$('kopiert').textContent='Kopiert. Lim det inn i chatten, så vet Claude nøyaktig hvilket kart du valgte.'}catch{$('kopiert').textContent=t}};
+$('kopier').onclick=async()=>{const t=lagLenke();try{await navigator.clipboard.writeText(t);$('kopiert').textContent='Lenken er kopiert. Den åpner akkurat dette kartet.'}catch{$('kopiert').textContent=t}};
+// aapne et kart fra en lenke
+const fraLenke=()=>{const q=location.hash.slice(1).split(',');if(q[0]!=='k1'||q.length<10)return;const[la,lo,km]=q.slice(1,4).map(Number),st=q[5];if(![la,lo,km].every(Number.isFinite)||!(STIL[st]||KUNST[st]))return;
+ v.ligg=q[4]==='l';$('staa').setAttribute('aria-pressed',!v.ligg);$('ligg').setAttribute('aria-pressed',v.ligg);if(KUNST[st]?.[q[6]])v.farge[st]=q[6];v.stil=st;const p=q[8].split('_').map(Number);if(p.every(Number.isFinite)&&p.length===2)settPrikk(p);
+ v.vis={navn:+q[7][0]||0,vei:+q[7][1]||0,prikk:+q[7][2]||0};let n='';try{n=decodeURIComponent(q[9]).slice(0,40)}catch{}v.sted=n||'Mitt sted';v.egen=!!n;$('tittel').value=n;$('overskrift').textContent=v.sted;merkValg();legRamme();gaaTil(la,lo,Math.min(MAKS_KM,Math.max(MIN_KM,km)));v.fraLenke=1;try{history.replaceState({vis:1},'',location.href)}catch{}setTimeout(lag,150)};
 
 /* ---------- prøveversjon med lagrede kart ---------- */
 let demoLag;
@@ -1044,6 +1072,7 @@ function visDemo(){const s=DEMO.steder[v.demo],[x,y,nx,ny]=s.fl,S=2*HK/4096,ll=(
 if(DEMO){visDemo();const f=$('sok');f.readOnly=true;f.placeholder='Velg et prøvested';const l=[['alesund','Ålesund','Møre og Romsdal'],['hemsedal','Hemsedal','Buskerud'],['kragero','Kragerø','Telemark']].map(([d,navn,info])=>({navn,info,la:DEMO.steder[d].la,lo:DEMO.steder[d].lo,demo:d}));
  f.onclick=()=>visTreff(l);f.oninput=null;$('hint').insertAdjacentHTML('afterend','<p class="hint">Prøveversjon med Ålesund, Hemsedal og Kragerø. Trykk på søkefeltet for å bytte sted.</p>')}
 window.kartvelger={v,stil,tegnNaa,gaaTil,utsnitt,lag,velg,sokEtter,bestilling};
+if(!DEMO)fraLenke();
 }
 
 </script></body></html>
