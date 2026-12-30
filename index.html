@@ -721,6 +721,12 @@ p{margin:0}
 .kontroll label{display:grid;gap:5px;font-weight:600;font-size:15px}
 .kontroll input{height:50px;padding:0 14px;border:1px solid #9fb0b0;border-radius:4px;background:#fff;font-weight:400;font-size:16px}
 .kontroll .valg{align-self:start;width:100%}.kontroll .valg button{flex:1;min-height:48px}
+.stiler h2{font-size:15px;margin:0 0 6px;font-weight:600}
+.rutenett{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rutenett.tre{grid-template-columns:repeat(3,1fr)}
+.rutenett button,.farger button{border:1px solid #9fb0b0;border-radius:4px;background:#fff;font-weight:500;padding:0 6px}
+.rutenett button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.farger{display:flex;gap:6px;margin-top:6px}.farger button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}.farger button[aria-pressed=true]{border:2px solid var(--ink);font-weight:600}.farger i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(18,38,42,.25)}
+.brytere{display:flex;gap:18px}.kontroll .brytere label{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:500}.kontroll .brytere input{width:22px;height:22px;accent-color:var(--ink);margin:0}
 .merk{font-size:15px;color:var(--dus)}
 .feil{color:#8c2f12;font-weight:600}
 #stor{position:fixed;inset:0;z-index:3000;background:#0c181b;overflow:auto;touch-action:pan-x pan-y pinch-zoom}
@@ -732,7 +738,7 @@ p{margin:0}
  .visinn{grid-template-columns:minmax(0,1fr) 360px;gap:20px 56px;padding:22px 32px 40px}.topp{grid-column:1/-1}
  .arkbredde{width:min(100%,58dvh)}.arkbredde.ligg{width:100%}.kontroll{align-self:center}
 }
-@media(max-width:899px){.panel h1{font-size:19px}}
+@media(max-width:899px){.panel h1{font-size:19px}.arkbredde{width:min(100%,38dvh)}.arkbredde.ligg{width:100%}.visinn{gap:14px;padding-top:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <main class="app">
@@ -755,7 +761,9 @@ p{margin:0}
  <div class="arkbredde" id="ark"><figure class="plakat"><button class="bilde" id="bilde" aria-label="Se kartet i stor størrelse"><canvas id="lerret" width="2000" height="2800"></canvas><span class="laster" id="laster"><span id="lastetekst">Henter fjell og hav</span><i><b id="strek"></b></i></span></button>
  <figcaption><strong id="ptittel"></strong><small id="pundert"></small></figcaption></figure></div>
  <div class="kontroll">
-  <div class="valg" role="group" aria-label="Stil"><button id="dag" aria-pressed="true">Dag</button><button id="kveld" aria-pressed="false">Kveld</button></div>
+  <div class="stiler" role="group" aria-labelledby="g1"><h2 id="g1">Kart</h2><div class="rutenett"><button data-stil="dag">Dag</button><button data-stil="kveld">Kveld</button><button data-stil="vinter">Vinter</button><button data-stil="turkart">Turkart</button></div></div>
+  <div class="stiler" role="group" aria-labelledby="g2"><h2 id="g2">Relieffkunst</h2><div class="rutenett tre"><button data-stil="relieff">Relieff</button><button data-stil="strek">Strek</button><button data-stil="glod">Glød</button></div><div class="farger" id="farger" hidden></div></div>
+  <div class="brytere"><label><input type="checkbox" id="v_navn">Navn</label><label><input type="checkbox" id="v_vei">Veier</label><label><input type="checkbox" id="v_prikk">Prikk</label></div>
   <label>Tittel på kartet<input id="tittel" maxlength="40" autocomplete="off"></label>
   <p class="merk" id="merk">Dette er en rask forhåndsvisning. Det ferdige kartet får finere skygger, flere navn og mer detaljert havbunn. Trykk på kartet for å se det stort.</p>
   <button class="hoved" id="kopier">Kopier utsnittet</button>
@@ -779,7 +787,7 @@ const WMS='https://wms.geonorge.no/skwms1/';
 const MIN_KM=6, MAKS_KM=30, START_KM=15.5;   // bredden på korteste side
 const mx=lo=>R*lo*Math.PI/180, my=la=>R*Math.log(Math.tan(Math.PI/4+la*Math.PI/360));
 const kjent={lat:62.41,lng:6.16,navn:'Ålesund'};
-const v={ligg:false,stil:'dag',sted:kjent.navn,prikk:[kjent.lat,kjent.lng],lag:null,utsnitt:null,jobb:0,demo:'alesund'};
+const v={ligg:false,stil:'dag',sted:kjent.navn,prikk:[kjent.lat,kjent.lng],lag:null,utsnitt:null,jobb:0,demo:'alesund',farge:{relieff:'kritt',strek:'blekk',glod:'gull'},vis:{navn:1,vei:1,prikk:1}};
 
 /* ---------- områdevelger ---------- */
 const kart=L.map('kart',{zoomControl:false,attributionControl:false,zoomSnap:0,zoomDelta:.5,wheelPxPerZoomLevel:110,minZoom:4,maxZoom:16});
@@ -844,10 +852,12 @@ const LAG={ // navn: [tjeneste, lag, bredde på korteste side, ekstra, må ha]
  vann:['wms.topo','kd_vannflate',1400,'',1], areal:['wms.topo','kd_arealdekkeflate',1400,'',0], elv:['wms.topo','kd_elver',1400,'',0],
  dybde:['wms.dybdedata2','Dybdelag',1000,'',0], havskygge:['wms.havbunnraster3','bare_skygge',900,'',0],
  veg:['wms.topo','kd_veger',2000,'',0], bygg:['wms.topo','kd_bygningspunkt,kd_bygninger',2000,'',0], navn:['wms.topo','kd_stedsnavn',2000,'&map_resolution=150',0]};
+const TURLAG='kd_hoydelag,kd_arealdekkeflate,kd_vannflate,kd_elver,kd_hoydekurver,kd_veger,kd_jernbane,kd_ferger,kd_bygninger,kd_bygningspunkt,kd_turisthytte,kd_hoydepunkt,kd_stedsnavn';
+const EKSTRA={kurver:['wms.topo','kd_hoydekurver',2000,'',1],turkart:['wms.topo',TURLAG,2000,'&map_resolution=110',1]};
 const lerret=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);return c};
 const bildeFra=(url,cors)=>new Promise((ok,nei)=>{const i=new Image;if(cors)i.crossOrigin='anonymous';const t=setTimeout(()=>{i.src='';nei(Error('tid'))},15000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);nei(Error('bilde'))};i.src=url});
 const demoBilder={};
-const hentEtt=async(k,u,ligg)=>{const[tj,l,b,ekstra]=LAG[k],w=ligg?Math.round(b*1.4):b,h=ligg?b:Math.round(b*1.4);
+const hentEtt=async(k,u,ligg)=>{const[tj,l,b,ekstra]=LAG[k]||EKSTRA[k],w=ligg?Math.round(b*1.4):b,h=ligg?b:Math.round(b*1.4);
  if(DEMO){const n=v.demo+'_'+k,bb=DEMO.steder[v.demo].bb,i=await(demoBilder[n]??=fetch(DEMO.mappe+n+'.webp').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>bildeFra(URL.createObjectURL(b)))),c=lerret(w,h),s=i.naturalWidth/(bb[2]-bb[0]),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,(u.x0-bb[0])*s,(bb[3]-u.y1)*s,(u.x1-u.x0)*s,(u.y1-u.y0)*s,0,0,w,h);return c}
  const url=`${WMS}${tj}?service=WMS&version=1.3.0&request=GetMap&layers=${l}&styles=&crs=EPSG:3857&bbox=${[u.x0,u.y0,u.x1,u.y1].map(n=>n.toFixed(1)).join(',')}&width=${w}&height=${h}&format=image/png&transparent=true${ekstra}`.replaceAll('SONE',u.lo<12?'25832':'25833'); // sone 33-tjenesten dekker resten av landet
  return bildeFra(url,true).catch(()=>bildeFra(url,true))};
@@ -866,6 +876,22 @@ const STIL={
   flater:{skog:['#a3bb8d',.72],jorde:['#ece8bf',.7],by:['#e9dfd2',.78],ind:['#ddd8d2',.8],is:['#f4f8fa',.9]},ls:[.92,'#4c5f80','#fff6e4',.28],hs:[.4,'#4a78a0','#eefaff',.32],elv:['#5b9fb5',.85],veg:['#f0efea',1],kant:['#55574f',.3],bygg:['#4a403a',.8]},
  kveld:{land:[[0,'#2f4a50'],[150,'#37535a'],[450,'#486570'],[800,'#6d8792'],[1200,'#b9c8cf']],hav:[[0,'#2a5563'],[20,'#214a5b'],[60,'#1a3f53'],[150,'#143348'],[300,'#0f273b'],[470,'#0a1b2d']],vann:'#1c4557',
   flater:{skog:['#24413f',.55],is:['#c3d2da',.7]},ls:[1,'#22355c','#dfeaff',.6],hs:[.48,'#2a4a70','#cfe6ff',.5],elv:['#1c4557',.9],veg:['#b4c3c8',.45],kant:null,bygg:null}};
+STIL.dag.std={navn:1,vei:1,prikk:1};STIL.kveld.std={navn:1,vei:1,prikk:1};STIL.kveld.mork=1;
+STIL.vinter={std:{navn:1,vei:1,prikk:1},land:[[0,'#dfe6e8'],[250,'#e8eef1'],[600,'#f3f6f8'],[1200,'#ffffff']],hav:[[0,'#a9c6d3'],[10,'#86aabd'],[40,'#5d89a2'],[120,'#3d6985'],[260,'#27506d'],[470,'#173a56']],vann:'#c3d6e0',
+ flater:{skog:['#8ea3a6',.62],jorde:['#f6f9fa',.8],by:['#d5cfcb',.75],ind:['#ccc9c8',.75],is:['#ffffff',.9]},ls:[1.05,'#35588f','#fffaf0',.22],hs:[.42,'#2f5580','#eefaff',.32],elv:['#9dbccb',.8],veg:['#fdfdfb',1],kant:['#4a5a6a',.42],bygg:['#4b4a4e',.8]};
+STIL.turkart={std:{navn:1,vei:1,prikk:1},ekstra:'turkart',laast:1,land:[[0,'#ffffff'],[1200,'#ffffff']],hav:[[0,'#cfeaf2'],[10,'#b5dbe8'],[50,'#93c6da'],[150,'#74aecb'],[470,'#4f8fb4']],vann:'#a9d5e4',flater:{},ls:[.8,'#5d6680','#fffaf0',.16],hs:[.35,'#4a78a0','#eefaff',.25],elv:null,veg:null,kant:null,bygg:null};
+const rolig=(land,hav,ls,hs,vann)=>({std:{navn:0,vei:0,prikk:0},land:[[0,land[0]],[1200,land[1]]],hav:[[0,hav[0]],[120,hav[1]],[470,hav[2]]],vann,flater:{},ls,hs,elv:null,veg:['#8d8a83',.55],kant:null,bygg:null});
+const KUNST={
+ relieff:{kritt:['Kritt','#ece7dd',rolig(['#e9e4da','#f8f5ee'],['#d3d8d6','#b9c3c4','#98a7ab'],[1.12,'#5c6272','#fffdf6',.2],[.55,'#66788a','#ffffff',.3],'#cbd3d2')],
+  sand:['Sand','#d9b48a',rolig(['#dcb98f','#efd9b8'],['#c9a98a','#a98468','#805c49'],[1.1,'#6b3f36','#fff3dc',.25],[.55,'#5b3430','#ffe9cf',.3],'#c49e7e')],
+  skifer:['Skifer','#46545c',rolig(['#56656d','#8b9aa1'],['#36454e','#26343d','#17232b'],[1.05,'#141d2b','#eaf2f6',.45],[.6,'#0b141f','#cfe0e8',.4],'#30404a')]},
+ strek:{blekk:['Blekk','#1f3b46',rolig(['#f7f5ef','#f7f5ef'],['#eef1ee','#e4eae9','#d5dfe1'],[.16,'#8a8f98','#ffffff',.02],[.1,'#8a98a4','#ffffff',.02],'#dbe5e7'),['#1f3b46','#1f3b46','#1f3b46'],'#5d8b9c'],
+  rust:['Rust','#b5441f',rolig(['#f8f3ea','#f8f3ea'],['#efeae0','#e7e0d5','#dcd4c8'],[.16,'#9a8f88','#ffffff',.02],[.1,'#9a9088','#ffffff',.02],'#e2dacd'),['#cf7a4a','#b5441f','#7e2a12'],'#b9a08c']},
+ glod:{gull:['Gull','#ffb347',rolig(['#10181c','#1d272b'],['#0a141b','#070f16','#04090e'],[.75,'#05080c','#c9d6dc',.5],[.5,'#03070b','#9fb6c4',.4],'#0a141b'),['#ff6a1f','#ffae45','#fff0bd'],'#2f7f9c'],
+  is:['Is','#7fe0f5',rolig(['#0d1720','#1a2833'],['#081019','#060c14','#03070c'],[.75,'#04070d','#c9d6dc',.5],[.5,'#03060b','#9fb6c4',.4],'#081019'),['#1c8fc4','#5fd3ee','#f0fdff'],'#35518f'],
+  nordlys:['Nordlys','#4be3a4',rolig(['#0d1819','#1a2a2b'],['#081114','#060d12','#03070b'],[.75,'#04080c','#c9d6dc',.5],[.5,'#03060b','#9fb6c4',.4],'#081114'),['#14b87c','#5ff0c0','#c39bff'],'#3a5fae']}};
+for(const[k,f]of Object.entries(KUNST))for(const x of Object.values(f)){if(k!=='relieff')x[2].ekstra='kurver';if(k==='glod')x[2].mork=1;if(k==='relieff'&&x[0]==='Skifer')x[2].mork=1}
+const stilNaa=()=>KUNST[v.stil]?KUNST[v.stil][v.farge[v.stil]][2]:STIL[v.stil];
 const FLATE=[[210,230,124,'skog'],[254,247,163,'jorde'],[250,217,188,'by'],[247,190,140,'ind']];
 const piksler=(b,w,h,bunn)=>{const c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true});if(bunn){g.fillStyle=bunn;g.fillRect(0,0,w,h)}if(b)g.drawImage(b,0,0,w,h);return g.getImageData(0,0,w,h).data};
 const mykt=(b,w,h,del,bunn)=>{const c=lerret(w/del,h/del),g=c.getContext('2d',{willReadFrequently:true});if(bunn){g.fillStyle=bunn;g.fillRect(0,0,c.width,c.height)}g.imageSmoothingQuality='high';if(b)g.drawImage(b,0,0,c.width,c.height);return piksler(c,w,h)};
@@ -908,32 +934,46 @@ const flatelag=(p,S)=>{const hvit=i=>p.are[i]>250&&p.are[i+1]>250&&p.are[i+2]>25
  for(let i=0;i<a.length;i+=4){if(a[i+3]<200)continue;let t;for(const[r,gg,b,k]of FLATE)if(Math.abs(a[i]-r)+Math.abs(a[i+1]-gg)+Math.abs(a[i+2]-b)<16){t=T[k];break}if(!t&&hvit(i)&&hvit(i-96)&&hvit(i+96)&&hvit(i-96*p.w)&&hvit(i+96*p.w)&&hvit(i-40*p.w)&&hvit(i+40*p.w))t=T.is;if(t){q[i]=t[0];q[i+1]=t[1];q[i+2]=t[2];q[i+3]=t[3]}}
  g.putImageData(d,0,0);return mykt(c,p.w,p.h,2.5)};
 const sky=(b,W,H,del)=>{const c=lerret(W/del,H/del),g=c.getContext('2d');g.imageSmoothingQuality='high';let s=b,w=b.width||b.naturalWidth,h=b.height||b.naturalHeight;while(w/2>c.width){const t=lerret(w/2,h/2),tg=t.getContext('2d');tg.drawImage(s,0,0,t.width,t.height);s=t;w=t.width;h=t.height}g.drawImage(s,0,0,c.width,c.height);return c};
-const tegn=(mal,l,u,ligg,stil)=>{const S=STIL[stil],p=l.pix??=klargjor(l,ligg,u.bkm),{w,h}=p,n=w*h*4,c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data;
+// hoeydekoter fra Kartverket, farget etter hoeyde. I sjoeen tegnes dybdekoter fra den utregnede havbunnen
+const NIVAA=[5,10,20,30,50,75,100,150,200,250,300,400,500,700];
+const tegnKoter=(m,l,p,W,H,[,,,farger,sjofarge],ZF,glod)=>{const{w,h}=p,c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),d=g.createImageData(w,h),q=d.data,f=rampe([[0,farger[0]],[500,farger[1]],[1000,farger[2]]],256,1000);
+ for(let i=0;i<q.length;i+=4){const t=Math.round(Math.min(1,meter(p.hoy[i])/p.topp)*255)*3;q[i]=f[t];q[i+1]=f[t+1];q[i+2]=f[t+2];q[i+3]=255}g.putImageData(d,0,0);
+ const K=lerret(W,H),k=K.getContext('2d');k.drawImage(c,0,0,W,H);k.globalCompositeOperation='destination-in';k.drawImage(l.kurver,0,0,W,H);
+ if(ZF){const n=new Uint8Array(ZF.length);for(let i=0;i<n.length;i++){const z=ZF[i];let j=0;while(j<NIVAA.length&&z>=NIVAA[j])j++;n[i]=z>0?j+1:0}
+  const e=g.createImageData(w,h),r=e.data,[a,b,cc]=hex(sjofarge);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,o=n[i];if(!o)continue;const t=(n[i+1]&&n[i+1]!==o)||(n[i+w]&&n[i+w]!==o);if(t){const j=i*4;r[j]=a;r[j+1]=b;r[j+2]=cc;r[j+3]=glod?215:175}}
+  g.putImageData(e,0,0);k.globalCompositeOperation='source-over';k.drawImage(c,0,0,W,H)}
+ k.drawImage(K,0,0);if(glod){const kk=lerret(W,H),x=kk.getContext('2d');x.drawImage(K,0,0);x.drawImage(K,0,0);k.drawImage(kk,0,0)}
+ if(glod){m.globalCompositeOperation='screen';for(const[del,o]of[[3,.55],[8,.9],[24,1],[80,.9]]){m.globalAlpha=o;m.drawImage(sky(K,W,H,del),0,0,W,H)}m.globalCompositeOperation='source-over'}
+ m.globalAlpha=glod?1:.85;m.drawImage(K,0,0);m.globalAlpha=1};
+const tegn=(mal,l,u,ligg,stil)=>{const S=stilNaa(),vis=v.vis,koter=S.ekstra==='kurver'?KUNST[stil][v.farge[stil]]:null,p=l.pix??=klargjor(l,ligg,u.bkm),{w,h}=p,n=w*h*4,c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data;
  const RL=rampe(S.land,1024,1200),RH=rampe(S.hav,512,470),TL=lysTabell(FLAT_LAND,1.25,...S.ls),TH=lysTabell(FLAT_HAV,1.35,...S.hs),V=hex(S.vann),F=flatelag(p,S);
  const HT=new Uint16Array(256);for(let i=0;i<256;i++)HT[i]=Math.round(Math.min(1023,meter(i)/p.topp*1023))*3;
  const B=p.bunn,DY=d=>Math.round(Math.min(1,Math.max(0,d)/(B.dyp))*511)*3;
+ const ZF=koter&&B?new Float32Array(w*h):null;
  for(let i=0;i<n;i+=4){const va=p.vann[i+3]/255;let r=0,gg=0,b=0;
   if(va<1){const k=HT[p.hoy[i]],f=F[i+3]/255,s=p.sky[i]*3;r=(RL[k]+(F[i]-RL[k])*f)*TL[s];gg=(RL[k+1]+(F[i+1]-RL[k+1])*f)*TL[s+1];b=(RL[k+2]+(F[i+2]-RL[k+2])*f)*TL[s+2]}
   if(va>0){let R0=V[0],G0=V[1],B0=V[2];if(B){const pi=i>>2,px=(pi%w+.5)/B.G-.5,py=((pi/w|0)+.5)/B.G-.5,x0=Math.max(0,Math.min(B.gw-2,px|0)),y0=Math.max(0,Math.min(B.gh-2,py|0)),q0=y0*B.gw+x0;
-   if(B.naer[q0]){const fx=Math.min(1,Math.max(0,px-x0)),fy=Math.min(1,Math.max(0,py-y0)),a=(1-fx)*(1-fy),b=fx*(1-fy),c=(1-fx)*fy,d=fx*fy,e=q0+B.gw,les=f=>f[q0]*a+f[q0+1]*b+f[e]*c+f[e+1]*d,z=les(B.z),v=les(B.vekt),s=Math.min(255,Math.max(0,Math.round(p.hs[i]*v+les(B.syn)*(1-v))))*3,k=DY(z);R0=RH[k]*TH[s];G0=RH[k+1]*TH[s+1];B0=RH[k+2]*TH[s+2]}}
+   if(B.naer[q0]){const fx=Math.min(1,Math.max(0,px-x0)),fy=Math.min(1,Math.max(0,py-y0)),a=(1-fx)*(1-fy),b=fx*(1-fy),c=(1-fx)*fy,d=fx*fy,e=q0+B.gw,les=f=>f[q0]*a+f[q0+1]*b+f[e]*c+f[e+1]*d,z=les(B.z),v=les(B.vekt),s=Math.min(255,Math.max(0,Math.round(p.hs[i]*v+les(B.syn)*(1-v))))*3,k=DY(z);if(ZF)ZF[pi]=va>.5?z:0;R0=RH[k]*TH[s];G0=RH[k+1]*TH[s+1];B0=RH[k+2]*TH[s+2]}}
   r+=(R0-r)*va;gg+=(G0-gg)*va;b+=(B0-b)*va}
   q[i]=r;q[i+1]=gg;q[i+2]=b;q[i+3]=255}
  g.putImageData(bi,0,0);
  const W=ligg?2800:2000,H=ligg?2000:2800;mal.width=W;mal.height=H;const m=mal.getContext('2d');m.drawImage(c,0,0,W,H);
  const legg=(b,[f,o],flytt=[[0,0]])=>{if(!b)return;const t=farget(b,W,H,f);m.globalAlpha=o;for(const[x,y]of flytt)m.drawImage(t,x,y);m.globalAlpha=1};
- legg(l.elv,S.elv);
- if(S.kant)legg(l.veg,S.kant,[[-1.3,-1.3],[1.3,1.3]]);
- legg(l.veg,S.veg,stil==='dag'?[[0,0],[.6,.6]]:[[0,0]]);if(S.bygg)legg(l.bygg,S.bygg);
+ if(stil==='turkart'){m.globalCompositeOperation='multiply';m.drawImage(l.turkart,0,0,W,H);m.globalCompositeOperation='saturation';m.globalAlpha=.42;m.fillStyle='#808080';m.fillRect(0,0,W,H);m.globalAlpha=1;m.globalCompositeOperation='source-over'}
+ if(S.elv)legg(l.elv,S.elv);
+ if(vis.vei&&S.kant)legg(l.veg,S.kant,[[-1.3,-1.3],[1.3,1.3]]);
+ if(vis.vei&&S.veg)legg(l.veg,S.veg,stil==='dag'||stil==='vinter'?[[0,0],[.6,.6]]:[[0,0]]);if(S.bygg&&vis.vei)legg(l.bygg,S.bygg);
+ if(koter)tegnKoter(m,l,p,W,H,koter,ZF,stil==='glod');
  const x=(mx(v.prikk[1])-u.x0)/(u.x1-u.x0)*W,y=(u.y1-my(v.prikk[0]))/(u.y1-u.y0)*H;
  if(stil==='kveld'){ // lys fra bebyggelse og hus
   const by=lerret(p.w,p.h),bg=by.getContext('2d',{willReadFrequently:true}),d=bg.createImageData(p.w,p.h),a=p.are;for(let i=0;i<a.length;i+=4)if(a[i+3]>200&&((a[i]===250&&a[i+1]===217)||(a[i]===247&&a[i+1]===190))){d.data[i]=255;d.data[i+1]=173;d.data[i+2]=72;d.data[i+3]=255}bg.putImageData(d,0,0);
   m.globalCompositeOperation='screen';const lys=(b,del,o)=>{m.globalAlpha=o;m.drawImage(sky(b,W,H,del),0,0,W,H);m.globalAlpha=1};
   lys(by,10,.34);lys(by,60,.3);
-  if(l.veg){const t=farget(l.veg,W,H,'#ffb45a');lys(t,3,.8);lys(t,12,.9)}
+  if(l.veg&&vis.vei){const t=farget(l.veg,W,H,'#ffb45a');lys(t,3,.8);lys(t,12,.9)}
   if(l.bygg){const t=farget(l.bygg,W,H,'#ffc070');lys(t,4,1);lys(t,14,1);m.drawImage(farget(l.bygg,W,H,'#fff0cc'),0,0)}
-  const e=m.createRadialGradient(x,y,0,x,y,150);e.addColorStop(0,'rgba(255,205,110,.95)');e.addColorStop(.25,'rgba(255,180,80,.45)');e.addColorStop(1,'rgba(255,170,60,0)');m.fillStyle=e;m.fillRect(x-150,y-150,300,300);m.globalCompositeOperation='source-over'}
- if(l.navn){if(stil==='dag')m.drawImage(l.navn,0,0,W,H);else{const t=lerret(W,H),tg=t.getContext('2d',{willReadFrequently:true});tg.drawImage(l.navn,0,0,W,H);const d=tg.getImageData(0,0,W,H),z=d.data;for(let i=0;i<z.length;i+=4)if(z[i+3]){const y=(z[i]*.3+z[i+1]*.6+z[i+2]*.1)/255,k=y>.5?Math.max(0,1-y)*1.4:1-y*.35;z[i]=11+k*230;z[i+1]=28+k*216;z[i+2]=40+k*206}tg.putImageData(d,0,0);m.drawImage(t,0,0)}}
- const sirk=(r,f)=>{m.fillStyle=f;m.beginPath();m.arc(x,y,r,0,7);m.fill()};if(stil==='dag'){sirk(17,'#fff');sirk(12,'#b5441f')}else sirk(9,'#fffaea');};
+  if(vis.prikk){const e=m.createRadialGradient(x,y,0,x,y,150);e.addColorStop(0,'rgba(255,205,110,.95)');e.addColorStop(.25,'rgba(255,180,80,.45)');e.addColorStop(1,'rgba(255,170,60,0)');m.fillStyle=e;m.fillRect(x-150,y-150,300,300)}m.globalCompositeOperation='source-over'}
+ if(l.navn&&vis.navn&&stil!=='turkart'){if(!S.mork)m.drawImage(l.navn,0,0,W,H);else{const t=lerret(W,H),tg=t.getContext('2d',{willReadFrequently:true});tg.drawImage(l.navn,0,0,W,H);const d=tg.getImageData(0,0,W,H),z=d.data;for(let i=0;i<z.length;i+=4)if(z[i+3]){const y=(z[i]*.3+z[i+1]*.6+z[i+2]*.1)/255,k=y>.5?Math.max(0,1-y)*1.4:1-y*.35;z[i]=11+k*230;z[i+1]=28+k*216;z[i+2]=40+k*206}tg.putImageData(d,0,0);m.drawImage(t,0,0)}}
+ const sirk=(r,f)=>{m.fillStyle=f;m.beginPath();m.arc(x,y,r,0,7);m.fill()};if(vis.prikk){if(!S.mork){sirk(17,'#fff');sirk(12,'#b5441f')}else sirk(9,'#fffaea')}};
 
 /* ---------- forhåndsvisning ---------- */
 const grad=(n,p,m)=>`${tall(Math.abs(n),4)}° ${n<0?m:p}`;
@@ -942,19 +982,29 @@ const lag=async()=>{const nr=++v.jobb,u=utsnitt(),ligg=v.ligg,t=performance.now(
  $('vis').hidden=false;$('vis').scrollTop=0;$('laster').hidden=false;$('strek').style.width='4%';$('lastetekst').textContent='Henter fjell og hav';$('tid').textContent='';$('kopiert').textContent='';$('ark').classList.toggle('ligg',ligg);
  const c=$('lerret');c.width=ligg?2800:2000;c.height=ligg?2000:2800;if(!$('tittel').value)$('tittel').value=v.sted;settTittel();
  try{const l=await hentLag(u,ligg,f=>{if(nr===v.jobb)$('strek').style.width=4+f*90+'%'});if(nr!==v.jobb)return;
-  const t1=performance.now();$('lastetekst').textContent='Tegner kartet';await new Promise(r=>setTimeout(r,20));if(nr!==v.jobb)return;tegn(c,l,u,ligg,v.stil);v.lag=l;$('laster').hidden=true;
+  const t1=performance.now();$('lastetekst').textContent='Tegner kartet';await new Promise(r=>setTimeout(r,20));if(nr!==v.jobb)return;l.ligg=ligg;const ek=stilNaa().ekstra;if(ek)l[ek]=await hentEtt(ek,u,ligg);if(nr!==v.jobb)return;tegn(c,l,u,ligg,v.stil);v.lag=l;$('laster').hidden=true;
   $('tid').textContent=`Klar på ${tall((performance.now()-t)/1000)} s`;window.sisteTid={hent:t1-t,tegn:performance.now()-t1,borte:l.borte};
   if(l.borte.length)$('kopiert').textContent='Noen kartlag svarte ikke, så forhåndsvisningen mangler litt.'
  }catch(e){if(nr!==v.jobb)return;console.error(e);$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarte ikke. Gå tilbake og prøv igjen.'}};
-const stil=s=>{v.stil=s;$('dag').setAttribute('aria-pressed',s==='dag');$('kveld').setAttribute('aria-pressed',s==='kveld');if(v.lag)tegn($('lerret'),v.lag,v.utsnitt,v.lag.pix.w>v.lag.pix.h,s)};
-$('dag').onclick=()=>stil('dag');$('kveld').onclick=()=>stil('kveld');
+const STILNAVN={dag:'Dag',kveld:'Kveld',vinter:'Vinter',turkart:'Turkart',relieff:'Relieff',strek:'Strek',glod:'Glød'};
+const merkValg=()=>{document.querySelectorAll('[data-stil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stil===v.stil));const K=KUNST[v.stil],f=$('farger');f.hidden=!K;f.replaceChildren();
+ if(K)for(const[k,x]of Object.entries(K)){const b=document.createElement('button'),i=document.createElement('i');i.style.background=x[1];b.append(i,x[0]);b.setAttribute('aria-pressed',k===v.farge[v.stil]);b.onclick=()=>{v.farge[v.stil]=k;merkValg();tegnNaa()};f.append(b)}
+ for(const k of['navn','vei','prikk']){$('v_'+k).checked=!!v.vis[k];$('v_'+k).disabled=stilNaa().laast&&k!=='prikk'}};
+const tegnNaa=async()=>{const l=v.lag;if(!l)return;const nr=++v.jobb,e=stilNaa().ekstra;
+ if(e&&!l[e]){$('laster').hidden=false;$('strek').style.width='45%';$('lastetekst').textContent=e==='kurver'?'Henter høydekoter':'Henter turkartet';
+  try{l[e]=await hentEtt(e,v.utsnitt,l.ligg)}catch{if(nr===v.jobb){$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarte ikke. Velg stilen en gang til.'}return}if(nr!==v.jobb)return}
+ $('laster').hidden=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil)};
+const stil=s=>{v.stil=s;v.vis={...stilNaa().std};merkValg();return tegnNaa()};
+document.querySelectorAll('[data-stil]').forEach(b=>b.onclick=()=>stil(b.dataset.stil));
+for(const k of['navn','vei','prikk'])$('v_'+k).onchange=e=>{v.vis[k]=e.target.checked?1:0;tegnNaa()};
+merkValg();
 $('se').onclick=()=>{const g=$('se').dataset.gjor,u=utsnitt();if(g==='vis')return lag();const D=DEMO?.steder[v.demo];gaaTil(g==='inn'?D?.la??v.prikk[0]:u.la,g==='inn'?D?.lo??v.prikk[1]:u.lo,g==='inn'?START_KM:MIN_KM*1.15)};
 $('tilbake').onclick=()=>{v.jobb++;$('vis').hidden=true;$('se').focus()};
 $('tittel').oninput=settTittel;
 $('bilde').onclick=()=>{if(!v.lag)return;const a=$('lerret'),b=$('storl');b.width=a.width;b.height=a.height;b.getContext('2d',{willReadFrequently:true}).drawImage(a,0,0);$('stor').hidden=false;const s=$('stor');s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;$('lukk').focus()};
 $('lukk').onclick=()=>{$('stor').hidden=true;$('bilde').focus()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('stor').hidden)$('lukk').click()});
-const bestilling=()=>{const u=v.utsnitt;return JSON.stringify({kartvelger:1,tittel:$('ptittel').textContent,stil:v.stil,retning:v.ligg?'liggende':'staaende',midt:[+u.la.toFixed(6),+u.lo.toFixed(6)],km:[+u.bkm.toFixed(3),+u.hkm.toFixed(3)],prikk:v.prikk.map(n=>+n.toFixed(6))})};
+const bestilling=()=>{const u=v.utsnitt;return JSON.stringify({kartvelger:1,tittel:$('ptittel').textContent,stil:v.stil,farge:v.farge[v.stil],vis:v.vis,retning:v.ligg?'liggende':'staaende',midt:[+u.la.toFixed(6),+u.lo.toFixed(6)],km:[+u.bkm.toFixed(3),+u.hkm.toFixed(3)],prikk:v.prikk.map(n=>+n.toFixed(6))})};
 $('kopier').onclick=async()=>{const t=bestilling();try{await navigator.clipboard.writeText(t);$('kopiert').textContent='Kopiert. Lim det inn i chatten, så vet Claude nøyaktig hvilket kart du valgte.'}catch{$('kopiert').textContent=t}};
 
 /* ---------- prøveversjon med lagrede kart ---------- */
@@ -962,7 +1012,7 @@ let demoLag;
 function visDemo(){const s=DEMO.steder[v.demo],[x,y,nx,ny]=s.fl,S=2*HK/4096,ll=(X,Y)=>L.CRS.EPSG3857.unproject(L.point(X,Y)),b=L.latLngBounds(ll(x*S-HK,HK-(y+ny)*S),ll((x+nx)*S-HK,HK-y*S));demoLag?.remove();demoLag=L.imageOverlay(DEMO.mappe+v.demo+'_kart.webp',b).addTo(kart)}
 if(DEMO){visDemo();const f=$('sok');f.readOnly=true;f.placeholder='Velg et prøvested';const l=[['alesund','Ålesund','Møre og Romsdal'],['hemsedal','Hemsedal','Buskerud'],['kragero','Kragerø','Telemark']].map(([d,navn,info])=>({navn,info,la:DEMO.steder[d].la,lo:DEMO.steder[d].lo,demo:d}));
  f.onclick=()=>visTreff(l);f.oninput=null;$('hint').insertAdjacentHTML('afterend','<p class="hint">Prøveversjon med Ålesund, Hemsedal og Kragerø. Trykk på søkefeltet for å bytte sted.</p>')}
-window.kartvelger={v,gaaTil,utsnitt,lag,velg,sokEtter,bestilling};
+window.kartvelger={v,stil,tegnNaa,gaaTil,utsnitt,lag,velg,sokEtter,bestilling};
 }
 
 </script></body></html>
