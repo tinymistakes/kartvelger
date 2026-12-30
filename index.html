@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="nb"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Velg ditt kart</title>
+<meta name="robots" content="noindex,nofollow"><title>Velg ditt kart</title>
 <meta name="claude:search" content="Områdevelger for kartplakater. Søk opp et sted, flytt kartet i rammen, og se en rask forhåndsvisning av relieffkartet som dag eller kveld.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
 <style>/* required styles */
@@ -766,7 +765,7 @@ p{margin:0}
  <figcaption><strong id="ptittel"></strong><small id="pundert"></small></figcaption></figure></div>
  <div class="kontroll">
   <div class="stiler" role="group" aria-labelledby="g1"><h2 id="g1">Kart</h2><div class="rutenett"><button data-stil="dag">Dag</button><button data-stil="dus">Dus</button><button data-stil="kveld">Kveld</button><button data-stil="vinter">Vinter</button><button data-stil="turkart">Turkart</button></div></div>
-  <div class="stiler" role="group" aria-labelledby="g2"><h2 id="g2">Relieffkunst</h2><div class="rutenett tre"><button data-stil="relieff">Relieff</button><button data-stil="strek">Strek</button><button data-stil="glod">Glød</button><button data-stil="smelt">Smelt</button><button data-stil="bolger">Bølger</button></div><div class="farger" id="farger" hidden></div><p class="merk" id="avstand"></p></div>
+  <div class="stiler" role="group" aria-labelledby="g2"><h2 id="g2">Relieffkunst</h2><div class="rutenett tre"><button data-stil="gips">Gips</button><button data-stil="relieff">Relieff</button><button data-stil="strek">Strek</button><button data-stil="glod">Glød</button><button data-stil="smelt">Smelt</button><button data-stil="bolger">Bølger</button></div><div class="farger" id="farger" hidden></div><p class="merk" id="avstand"></p></div>
   <div class="brytere"><label><input type="checkbox" id="v_navn">Navn</label><label><input type="checkbox" id="v_vei">Veier</label><label><input type="checkbox" id="v_prikk">Prikk</label></div>
   <label>Tittel på kartet<input id="tittel" maxlength="40" autocomplete="off"></label>
   <p class="merk" id="merk">Dette er en rask forhåndsvisning. Det ferdige kartet får finere skygger, flere navn og mer detaljert havbunn. Trykk på kartet for å se det stort.</p>
@@ -791,7 +790,7 @@ const WMS='https://wms.geonorge.no/skwms1/';
 const MIN_KM=6, MAKS_KM=30, START_KM=15.5;   // bredden på korteste side
 const mx=lo=>R*lo*Math.PI/180, my=la=>R*Math.log(Math.tan(Math.PI/4+la*Math.PI/360));
 const kjent={lat:62.41,lng:6.16,navn:'Ålesund'};
-const v={ligg:false,stil:'dag',sted:kjent.navn,prikk:[kjent.lat,kjent.lng],lag:null,utsnitt:null,jobb:0,demo:'alesund',farge:{relieff:'kritt',strek:'blekk',glod:'gull',smelt:'glo',bolger:'glo'},vis:{navn:1,vei:1,prikk:1}};
+const v={ligg:false,stil:'dag',sted:kjent.navn,prikk:[kjent.lat,kjent.lng],lag:null,utsnitt:null,jobb:0,demo:'alesund',farge:{relieff:'kritt',strek:'blekk',glod:'gull',smelt:'glo',bolger:'glo',gips:'sand'},vis:{navn:1,vei:1,prikk:1}};
 
 /* ---------- områdevelger ---------- */
 const kart=L.map('kart',{zoomControl:false,attributionControl:false,zoomSnap:0,zoomDelta:.5,wheelPxPerZoomLevel:110,minZoom:4,maxZoom:16});
@@ -927,6 +926,14 @@ const SMELT={glo:['Glo','#e8623a',['#2a1033','#6b1c4d','#b8324a','#ec6a35','#f9b
  mose:['Mose','#8fa283',['#2c3d38','#4f665a','#83957c','#b6b896','#d9d2b8','#f6f1e4'],['#2a3a3a','#20302f','#162223'],'#1a2826'],
  sand:['Sand','#cfae8d',['#8d6f5e','#b08d74','#cdab8c','#e2c8aa','#f0dfc8','#fcf6ea'],['#86766c','#6f655f','#575250'],'#5e4a42']};
 for(const k of['smelt','bolger']){KUNST[k]={};for(const[n,x]of Object.entries(SMELT)){const lys=n==='sand';KUNST[k][n]=[x[0],x[1],{std:{navn:0,vei:0,prikk:0},ekstra:'terreng',smelt:x,mork:lys?0:1,veg:['#f4efe4',.35],elv:null,kant:null,bygg:null}]}}
+// Gips: bare de ekte hoeydene, i ett materiale. farger = [skygge, flate, lys]. Skyggen er moerkere enn flaten, med et hint av samme farge
+const GIPS={kritt:['Kritt','#d9d8d4',['#686b6d','#bab9b6','#f4f4ef']],
+ sand:['Sand','#d8cbb8',['#52493e','#d8cbb8','#f8f1e6']],
+ leire:['Leire','#d6bcab',['#523e35','#d6bcab','#f6eae1']],
+ salvie:['Salvie','#b7c4b4',['#38433b','#b7c4b4','#eaf0e6']],
+ dueblaa:['Dueblå','#b1c0cd',['#34404e','#b1c0cd','#e8eff4']],
+ skifer:['Skifer','#74858f',['#222b32','#74858f','#c9d5da']]};
+KUNST.gips={};for(const[n,x]of Object.entries(GIPS)){const mk=n==='skifer'?1:0;KUNST.gips[n]=[x[0],x[1],{std:{navn:0,vei:0,prikk:0},ekstra:'terreng',smelt:x,gips:x[2],mork:mk,veg:mk?['#dfe7ea',.4]:['#5f5a54',.45],elv:null,kant:null,bygg:null}]}
 for(const[k,f]of Object.entries(KUNST))for(const x of Object.values(f)){if(k==='strek'||k==='glod')x[2].ekstra='terreng';if(k==='glod')x[2].mork=1;if(k==='relieff'&&x[0]==='Skifer')x[2].mork=1}
 const stilNaa=()=>KUNST[v.stil]?KUNST[v.stil][v.farge[v.stil]][2]:STIL[v.stil];
 const FLATE=[[210,230,124,'skog'],[254,247,163,'jorde'],[250,217,188,'by'],[247,190,140,'ind']];
@@ -998,7 +1005,7 @@ const tegnKoter=(m,T,vann,B,W,H,[,,,farger,sjofarge,styrke=1],glod,bkm)=>{const{
 const blanding=(a,w,h,W)=>(x,y)=>{const x0=x<0?0:x>w-1.001?w-2:x|0,y0=y<0?0:y>h-1.001?h-2:y|0,fx=Math.min(1,Math.max(0,x-x0)),fy=Math.min(1,Math.max(0,y-y0)),i=y0*w+x0;return(a[i]*(1-fx)+a[i+1]*fx)*(1-fy)+(a[i+w]*(1-fx)+a[i+w+1]*fx)*fy};
 const lysflate=(z,w,h,m,styrke)=>{const o=new Float32Array(w*h),g=n=>n;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,a=x?i-1:i,b=x<w-1?i+1:i,c=y?i-w:i,d=y<h-1?i+w:i,gx=(z[b]-z[a])/((b-a)*m)*styrke,gy=(z[d]-z[c])/((d-c)/w*m)*styrke,n=Math.hypot(gx,gy,1);
   o[i]=.62*Math.max(0,(.58*gx+.58*gy+.57)/n)/.57+.38*Math.max(0,(.8*gx-.15*gy+.58)/n)/.58}return o};
-const ferdigSmelt=(mal,l,u,ligg,S,stil,p)=>{const m=tegnSmelt(mal,l,l.fin?skarpeData(l,p,ligg):p,u,ligg,S,stil==='bolger'),W=mal.width,H=mal.height,vis=v.vis;if(vis.vei&&l.veg){m.globalAlpha=S.veg[1];m.drawImage(farget(l.veg,W,H,S.veg[0]),0,0);m.globalAlpha=1}
+const ferdigSmelt=(mal,l,u,ligg,S,stil,p)=>{const pp=l.fin?skarpeData(l,p,ligg):p,m=S.gips?tegnGips(mal,l,pp,u,ligg,S):tegnSmelt(mal,l,pp,u,ligg,S,stil==='bolger'),W=mal.width,H=mal.height,vis=v.vis;if(vis.vei&&l.veg){m.globalAlpha=S.veg[1];m.drawImage(farget(l.veg,W,H,S.veg[0]),0,0);m.globalAlpha=1}
  if(vis.navn&&l.navn){if(!S.mork)m.drawImage(l.navn,0,0,W,H);else m.drawImage(lyseNavn(l.navn,W,H),0,0)}
  if(vis.prikk){const x=(mx(v.prikk[1])-u.x0)/(u.x1-u.x0)*W,y=(u.y1-my(v.prikk[0]))/(u.y1-u.y0)*H;for(const[r,f]of[[17,'#fff'],[12,'#b5441f']]){m.fillStyle=f;m.beginPath();m.arc(x,y,r,0,7);m.fill()}}};
 const lyseNavn=(n,W,H)=>{const t=lerret(W,H),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(n,0,0,W,H);const d=g.getImageData(0,0,W,H),z=d.data;for(let i=0;i<z.length;i+=4)if(z[i+3]){const y=(z[i]*.3+z[i+1]*.6+z[i+2]*.1)/255,k=y>.5?Math.max(0,1-y)*1.4:1-y*.35;z[i]=11+k*230;z[i+1]=28+k*216;z[i+2]=40+k*206}g.putImageData(d,0,0);return t};
@@ -1024,6 +1031,26 @@ const tegnSmelt=(mal,l,p,u,ligg,S,bolger)=>{const[,,F,SJ,SK]=S.smelt,skyM=p.skyM
  g.putImageData(bi,0,0);const W=ligg?2800:2000,H=ligg?2000:2800;mal.width=W;mal.height=H;const M=mal.getContext('2d');M.imageSmoothingQuality='high';M.drawImage(c,0,0,W,H);
  // gloeden: de lyse partiene flyter ut over det som ligger rundt
  const kopi=lerret(W/4,H/4),kx=kopi.getContext('2d');kx.drawImage(sky(c,W,H,4),0,0);kx.globalCompositeOperation='multiply';kx.drawImage(kopi,0,0);M.globalCompositeOperation='screen';for(const[d,o]of S.mork?[[14,.16],[50,.26],[140,.24]]:[[40,.07]]){M.globalAlpha=o;M.drawImage(sky(kopi,W,H,d),0,0,W,H)}M.globalAlpha=1;M.globalCompositeOperation='source-over';return M};
+const boks=(a,w,h,r)=>{for(let k=0;k<2;k++){const t=new Float32Array(a.length),o=new Float32Array(a.length),n=2*r+1;
+ for(let y=0;y<h;y++){const q=y*w;let s=0;for(let i=-r;i<=r;i++)s+=a[q+Math.min(w-1,Math.max(0,i))];for(let x=0;x<w;x++){t[q+x]=s/n;s+=a[q+Math.min(w-1,x+r+1)]-a[q+Math.max(0,x-r)]}}
+ for(let x=0;x<w;x++){let s=0;for(let i=-r;i<=r;i++)s+=t[Math.min(h-1,Math.max(0,i))*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/n;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}a=o}return a};
+// lys for gips: sol 29 grader over horisonten fra nordvest, slagskygge som blir mykere med avstanden, og moerkere i trange juv
+const gipslys=(T,bkm)=>{if(T.gips)return T.gips;const{w,h}=T,m=bkm*1000/w,N=w*h,tl=terrengtall(T,bkm),ex=Math.min(2.2,Math.max(1,.14*bkm*1000/Math.max(1,tl.hoy-Math.max(0,tl.lav))))/m;let f=myk(T.z,w,h,2);const g=boks(f,w,h,3),z=new Float32Array(N);for(let i=0;i<N;i++)z[i]=(f[i]+.5*(f[i]-g[i]))*ex;
+ // svaert bratt terreng faar hoeyere sol, ellers drukner dalene i skygge
+ const br=[];for(let y=1;y<h-1;y+=6)for(let x=1;x<w-1;x+=6){const i=y*w+x;if(T.z[i]>1)br.push(Math.hypot(z[i+1]-z[i-1],z[i+w]-z[i-w])/2)}br.sort((a,b)=>a-b);const bh=br[Math.floor(br.length*.7)]||0,E=(29+15*Math.min(1,Math.max(0,(bh-.35)/.55)))*Math.PI/180,A=320*Math.PI/180,sx=Math.sin(A)*Math.cos(E),sy=Math.cos(A)*Math.cos(E),sz=Math.sin(E),lys=new Float32Array(N),sk=new Float32Array(N),fy=new Float32Array(N),ao=new Float32Array(N);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,a=x?i-1:i,b=x<w-1?i+1:i,c=y?i-w:i,d=y<h-1?i+w:i,gx=(z[b]-z[a])/(b-a),gy=(z[d]-z[c])/((d-c)/w);lys[i]=Math.max(0,(-gx*sx+gy*sy+sz)/Math.hypot(gx,gy,1)/sz);fy[i]=Math.max(.5,Math.min(1.9,(-gx*-.55+gy*.18+1)/Math.hypot(gx,gy,1)))}
+ const dx=Math.tan(A),steg=1/Math.cos(A),fall=Math.tan(E)*steg;let H0=new Float32Array(w).fill(-1e9),D0=new Float32Array(w);
+ for(let y=0;y<h;y++){const H1=new Float32Array(w),D1=new Float32Array(w);for(let x=0;x<w;x++){const i=y*w+x,q=x+dx;let H=-1e9,D=0;if(y&&q>=0){const x0=q|0,t=q-x0,x1=Math.min(w-1,x0+1);H=H0[x0]*(1-t)+H0[x1]*t-fall;D=D0[x0]*(1-t)+D0[x1]*t+steg}
+  if(H>z[i]){const v=Math.min(1,(H-z[i])/(.5+.13*D));sk[i]=v*v*(3-2*v);H1[x]=H;D1[x]=D}else{H1[x]=z[i];D1[x]=0}}H0=H1;D0=D1}
+ for(const[r,o]of[[4,.5],[14,.6],[40,.5]]){const b=boks(z,w,h,r);for(let i=0;i<N;i++)ao[i]+=Math.max(-.25,Math.min(1,(b[i]-z[i])/r))*o}
+ for(let i=0;i<N;i++)ao[i]=Math.max(.45,Math.min(1.12,1-ao[i]));return T.gips={lys,fy,sk:boks(sk,w,h,1),ao}};
+const tegnGips=(mal,l,p,u,ligg,S)=>{const skyM=p.skyM??=jevnSkygge(p.sky,p.w,p.h),T=l.terreng,{w,h}=p,k=gipslys(T,u.bkm),B=p.bunn,L=blanding(k.lys,T.w,T.h),K=blanding(k.sk,T.w,T.h),O=blanding(k.ao,T.w,T.h),FY=blanding(k.fy,T.w,T.h),c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data,sx=T.w/w,sy=T.h/h;
+ const F=rampe([[0,S.gips[0]],[66,S.gips[0]],[186,S.gips[1]],[243,S.gips[2]],[255,S.gips[2]]],1024,255),G=Uint16Array.from({length:1025},(_,i)=>Math.min(1023,Math.round(1023*(i/1024<.0031308?12.92*i/1024:1.055*Math.pow(i/1024,1/2.4)-.055)))*3);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,X=(x+.5)*sx-.5,Y=(y+.5)*sy-.5,va=p.vann[i+3]/255,sk=K(X,Y),ao=O(X,Y);let t=0;
+  if(va<1){const hp=(p.sky[i]-skyM[i])/FLAT_LAND,ly=Math.max(0,L(X,Y)+hp*.95);t=.165*ao*FY(X,Y)*Math.max(.4,1+1.1*hp)+.35*ly*(1-sk)*(.75+.25*Math.min(1,ao))}
+  if(va>0)t+=(.165*Math.min(1,.4+.6*ao)+.35*(1-sk)-t)*va;
+  const f=G[Math.max(0,Math.min(1024,(t*1024)|0))],r=Math.random()-.5;q[i]=F[f]+r;q[i+1]=F[f+1]+r;q[i+2]=F[f+2]+r;q[i+3]=255}
+ g.putImageData(bi,0,0);const W=ligg?2800:2000,H=ligg?2000:2800;mal.width=W;mal.height=H;const M=mal.getContext('2d');M.imageSmoothingQuality='high';M.drawImage(c,0,0,W,H);return M};
 const tegn=(mal,l,u,ligg,stil)=>{const S=stilNaa(),vis=v.vis,koter=S.ekstra==='terreng'&&!S.smelt?KUNST[stil][v.farge[stil]]:null,p=l.pix??=klargjor(l,ligg,u.bkm),{w,h}=p,n=w*h*4,c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data;
  if(S.smelt)return ferdigSmelt(mal,l,u,ligg,S,stil,p);const RL=rampe(S.land,1024,1200),RH=rampe(S.hav,512,470),TL=lysTabell(FLAT_LAND,1.25,...S.ls),TH=lysTabell(FLAT_HAV,1.35,...S.hs),V=hex(S.vann),F=flatelag(p,S);
  const HT=new Uint16Array(256);for(let i=0;i<256;i++)HT[i]=Math.round(Math.min(1023,meter(i)/p.topp*1023))*3;
@@ -1076,7 +1103,7 @@ const lag=async()=>{const nr=++v.jobb,u=utsnitt(),ligg=v.ligg,t=performance.now(
   husk();if(!l.terreng&&!DEMO)l.terrengP=hentTerreng(u,ligg).catch(()=>null); // hentes paa forhaand, saa Strek og Gloed kommer fort
   if(l.borte.length)$('kopiert').textContent='Noen kartlag svarte ikke, så forhåndsvisningen mangler litt.'
  }catch(e){if(nr!==v.jobb)return;console.error(e);$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarte ikke. Gå tilbake og prøv igjen.'}};
-const STILNAVN={dag:'Dag',dus:'Dus',kveld:'Kveld',vinter:'Vinter',turkart:'Turkart',relieff:'Relieff',strek:'Strek',glod:'Glød',smelt:'Smelt',bolger:'Bølger'};
+const STILNAVN={dag:'Dag',dus:'Dus',kveld:'Kveld',vinter:'Vinter',turkart:'Turkart',relieff:'Relieff',strek:'Strek',glod:'Glød',smelt:'Smelt',bolger:'Bølger',gips:'Gips'};
 const merkValg=()=>{document.querySelectorAll('[data-stil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stil===v.stil));const K=KUNST[v.stil],f=$('farger'),T=v.lag?.terreng?.tall;$('avstand').textContent=K&&(v.stil==='strek'||v.stil==='glod')&&T?`Avstand mellom kotene: ${T.e} m`:'';f.hidden=!K;f.replaceChildren();
  if(K)for(const[k,x]of Object.entries(K)){const b=document.createElement('button'),i=document.createElement('i');i.style.background=x[1];b.append(i,x[0]);b.setAttribute('aria-pressed',k===v.farge[v.stil]);b.onclick=()=>{v.farge[v.stil]=k;merkValg();tegnNaa()};f.append(b)}
  for(const k of['navn','vei','prikk']){$('v_'+k).checked=!!v.vis[k];$('v_'+k).disabled=stilNaa().laast&&k!=='prikk'}};
