@@ -960,15 +960,15 @@ const sky=(b,W,H,del)=>{const c=lerret(W/del,H/del),g=c.getContext('2d');g.image
 const NIVAA=[5,10,20,30,50,75,100,150,200,250,300,400,500,700], AVSTAND=[2,5,10,20,25,50,100];
 const myk=(z,w,h,n)=>{let a=z;for(let k=0;k<n;k++){const b=new Float32Array(a.length),c=new Float32Array(a.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;b[i]=(a[x?i-1:i]+2*a[i]+a[x<w-1?i+1:i])/4}for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;c[i]=(b[y?i-w:i]+2*b[i]+b[y<h-1?i+w:i])/4}a=c}return a};
 // finner linjene for alle nivaaer: nivaa -> Path2D
-const isolinjer=(z,w,h,nivaa,sx,sy)=>{const ut=nivaa.map(()=>new Path2D),n=nivaa.length;
- for(let y=0;y<h-1;y++)for(let x=0;x<w-1;x++){const i=y*w+x,a=z[i],b=z[i+1],c=z[i+w+1],d=z[i+w],lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);if(hi<=nivaa[0]||lo===hi)continue;
+const isolinjer=(z,w,h,nivaa,sx,sy,vann)=>{const ut=nivaa.map(()=>new Path2D),n=nivaa.length;
+ for(let y=0;y<h-1;y++)for(let x=0;x<w-1;x++){const i=y*w+x;if(vann&&vann[i*4+3]>127&&vann[i*4+7]>127&&vann[(i+w)*4+3]>127&&vann[(i+w)*4+7]>127)continue;const a=z[i],b=z[i+1],c=z[i+w+1],d=z[i+w],lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);if(hi<=nivaa[0]||lo===hi)continue;
   for(let k=0;k<n;k++){const L=nivaa[k];if(L<=lo)continue;if(L>hi)break;const P=[];if((a<L)!==(b<L))P.push(x+(L-a)/(b-a),y);if((b<L)!==(c<L))P.push(x+1,y+(L-b)/(c-b));if((c<L)!==(d<L))P.push(x+(L-d)/(c-d),y+1);if((d<L)!==(a<L))P.push(x,y+(L-a)/(d-a));
    for(let j=0;j+3<P.length;j+=4){ut[k].moveTo((P[j]+.5)*sx,(P[j+1]+.5)*sy);ut[k].lineTo((P[j+2]+.5)*sx,(P[j+3]+.5)*sy)}}}return ut};
 const terrengtall=(T,bkm)=>{if(T.tall)return T.tall;const{w,h}=T,z=myk(T.z,w,h,2),m=bkm*1000/w,pr=[];let sum=0,n=0;for(let y=1;y<h-1;y+=3)for(let x=1;x<w-1;x+=3){const i=y*w+x;if(z[i]<1)continue;pr.push(z[i]);sum+=Math.hypot(z[i+1]-z[i-1],z[i+w]-z[i-w])/(2*m);n++}pr.sort((a,b)=>a-b);
  const lav=n?pr[Math.floor(n*.01)]:0,hoy=n?pr[Math.floor(n*.995)]:1,maal=(n?sum/n:.1)*bkm*1000/135,e=AVSTAND.reduce((a,b)=>Math.abs(Math.log(b/maal))<Math.abs(Math.log(a/maal))?b:a);return T.tall={z,lav,hoy:Math.max(hoy,lav+30),e}};
-const tegnKoter=(m,T,B,W,H,[,,,farger,sjofarge,styrke=1],glod,bkm)=>{const{z,lav,hoy,e}=terrengtall(T,bkm),K=lerret(W,H),k=K.getContext('2d'),f=rampe([[0,farger[0]],[.5,farger[1]],[1,farger[2]]],256,1);k.lineCap='round';
+const tegnKoter=(m,T,vann,B,W,H,[,,,farger,sjofarge,styrke=1],glod,bkm)=>{const{z,lav,hoy,e}=terrengtall(T,bkm),K=lerret(W,H),k=K.getContext('2d'),f=rampe([[0,farger[0]],[.5,farger[1]],[1,farger[2]]],256,1);k.lineCap='round';
  if(B){k.strokeStyle=sjofarge;k.globalAlpha=glod?.9:.8;k.lineWidth=glod?1.7:1.4;for(const s of isolinjer(B.z,B.gw,B.gh,NIVAA,W/B.gw,H/B.gh))k.stroke(s);k.globalAlpha=1}
- const N=[];for(let q=e;q<2500;q+=e)if(q>lav-e*3)N.push(q);const S=T.linjer??=isolinjer(z,T.w,T.h,N,W/T.w,H/T.h);
+ const N=[];for(let q=e;q<2500;q+=e)if(q>lav-e*3)N.push(q);const S=T.linjer??=isolinjer(z,T.w,T.h,N,W/T.w,H/T.h,piksler(vann,T.w,T.h));
  N.forEach((q,i)=>{const t=Math.round(Math.min(1,Math.max(0,(q-lav)/(hoy-lav)))*255)*3,tykk=Math.round(q/e)%5===0;k.strokeStyle=`rgb(${f[t]|0},${f[t+1]|0},${f[t+2]|0})`;k.lineWidth=(tykk?2.6:1.45)*(glod?1:1.3);k.stroke(S[i])});
  if(glod){m.globalCompositeOperation='screen';for(const[del,o]of[[3,.55],[8,.9],[24,1],[80,.9]]){m.globalAlpha=o*styrke;m.drawImage(sky(K,W,H,del),0,0,W,H)}m.globalCompositeOperation='source-over';m.globalAlpha=1}
  m.drawImage(K,0,0)};
@@ -989,7 +989,7 @@ const tegn=(mal,l,u,ligg,stil)=>{const S=stilNaa(),vis=v.vis,koter=S.ekstra==='t
  if(S.elv)legg(l.elv,S.elv);
  if(vis.vei&&S.kant)legg(l.veg,S.kant,[[-1.3,-1.3],[1.3,1.3]]);
  if(vis.vei&&S.veg)legg(l.veg,S.veg,stil==='dag'||stil==='dus'||stil==='vinter'?[[0,0],[.6,.6]]:[[0,0]]);if(S.bygg&&vis.vei)legg(l.bygg,S.bygg);
- if(koter)tegnKoter(m,l.terreng,B,W,H,koter,stil==='glod',u.bkm*(ligg?1:1));
+ if(koter)tegnKoter(m,l.terreng,l.vann,B,W,H,koter,stil==='glod',u.bkm*(ligg?1:1));
  const x=(mx(v.prikk[1])-u.x0)/(u.x1-u.x0)*W,y=(u.y1-my(v.prikk[0]))/(u.y1-u.y0)*H;
  if(stil==='kveld'){ // lys fra bebyggelse og hus
   const by=lerret(p.w,p.h),bg=by.getContext('2d',{willReadFrequently:true}),d=bg.createImageData(p.w,p.h),a=p.are;for(let i=0;i<a.length;i+=4)if(a[i+3]>200&&((a[i]===250&&a[i+1]===217)||(a[i]===247&&a[i+1]===190))){d.data[i]=255;d.data[i+1]=173;d.data[i+2]=72;d.data[i+3]=255}bg.putImageData(d,0,0);
