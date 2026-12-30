@@ -857,7 +857,7 @@ const LAG={ // navn: [tjeneste, lag, bredde på korteste side, ekstra, må ha]
  dybde:['wms.dybdedata2','Dybdelag',1000,'',0], havskygge:['wms.havbunnraster3','bare_skygge',900,'',0],
  veg:['wms.topo','kd_veger',2000,'',0], bygg:['wms.topo','kd_bygningspunkt,kd_bygninger',2000,'',0], navn:['wms.topo','kd_stedsnavn',2000,'&map_resolution=150',0]};
 const TURLAG='kd_hoydelag,kd_arealdekkeflate,kd_vannflate,kd_elver,kd_hoydekurver,kd_veger,kd_jernbane,kd_ferger,kd_bygninger,kd_bygningspunkt,kd_turisthytte,kd_hoydepunkt,kd_stedsnavn';
-const EKSTRA={turkart:['wms.topo',TURLAG,2000,'&map_resolution=110',1]};
+const EKSTRA={skarp:['wms.hoyde-dtm-nhm-topobathy-SONE','NHM_DTM_TOPOBATHY_SONE:skyggerelieff',2000,'',0],turkart:['wms.topo',TURLAG,2000,'&map_resolution=110',1]};
 const lerret=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);return c};
 const bildeFra=(url,cors)=>new Promise((ok,nei)=>{const i=new Image;if(cors)i.crossOrigin='anonymous';const t=setTimeout(()=>{i.src='';nei(Error('tid'))},15000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);nei(Error('bilde'))};i.src=url});
 const demoBilder={};
@@ -969,7 +969,7 @@ const klargjor=(l,ligg,bkm)=>{const w=ligg?1960:1400,h=ligg?1400:1960,p={w,h};
  p.sky=piksler(l.skygge,w,h,`rgb(${FLAT_LAND},${FLAT_LAND},${FLAT_LAND})`);fjernSkjoter(p.sky,w,h);p.vann=piksler(l.vann,w,h);p.hs=mykt(l.havskygge,w,h,2,`rgb(${FLAT_HAV},${FLAT_HAV},${FLAT_HAV})`);
  p.bunn=l.dybde?havbunn(l,w,h,bkm):null;p.hoy=mykt(l.hoyde,w,h,6,'rgb(97,97,97)');p.are=piksler(l.areal,w,h);
  let mk=0;for(let i=0;i<p.hoy.length;i+=64)if(p.hoy[i]>mk)mk=p.hoy[i];p.topp=Math.max(1200,meter(mk));return p};
-const fjernSkjoter=(d,w,h)=>{const k=new Uint8Array(w*h);for(let i=0;i<k.length;i++)k[i]=d[i*4];const D=4;for(let y=D;y<h-D;y++)for(let x=D;x<w-D;x++){const i=y*w+x,g=k[i];if(g>120)continue;const a=k[i-D],b=k[i+D],c=k[i-D*w],e=k[i+D*w];
+const fjernSkjoter=(d,w,h,D=4)=>{const k=new Uint8Array(w*h);for(let i=0;i<k.length;i++)k[i]=d[i*4];for(let y=D;y<h-D;y++)for(let x=D;x<w-D;x++){const i=y*w+x,g=k[i];if(g>120)continue;const a=k[i-D],b=k[i+D],c=k[i-D*w],e=k[i+D*w];
  if(Math.min(a,b)-g>38&&Math.abs(a-b)<26)d[i*4]=(a+b)/2;else if(Math.min(c,e)-g>38&&Math.abs(c-e)<26)d[i*4]=(c+e)/2}};
 const flatelag=(p,S)=>{const hvit=i=>p.are[i]>250&&p.are[i+1]>250&&p.are[i+2]>250;const c=lerret(p.w,p.h),g=c.getContext('2d',{willReadFrequently:true}),d=g.createImageData(p.w,p.h),q=d.data,a=p.are,T=Object.fromEntries(Object.entries(S.flater).map(([k,[f,o]])=>[k,[...hex(f),o*255]]));
  for(let i=0;i<a.length;i+=4){if(a[i+3]<200)continue;let t;for(const[r,gg,b,k]of FLATE)if(Math.abs(a[i]-r)+Math.abs(a[i+1]-gg)+Math.abs(a[i+2]-b)<16){t=T[k];break}if(!t&&hvit(i)&&hvit(i-96)&&hvit(i+96)&&hvit(i-96*p.w)&&hvit(i+96*p.w)&&hvit(i-40*p.w)&&hvit(i+40*p.w))t=T.is;if(t){q[i]=t[0];q[i+1]=t[1];q[i+2]=t[2];q[i+3]=t[3]}}
@@ -998,26 +998,32 @@ const tegnKoter=(m,T,vann,B,W,H,[,,,farger,sjofarge,styrke=1],glod,bkm)=>{const{
 const blanding=(a,w,h,W)=>(x,y)=>{const x0=x<0?0:x>w-1.001?w-2:x|0,y0=y<0?0:y>h-1.001?h-2:y|0,fx=Math.min(1,Math.max(0,x-x0)),fy=Math.min(1,Math.max(0,y-y0)),i=y0*w+x0;return(a[i]*(1-fx)+a[i+1]*fx)*(1-fy)+(a[i+w]*(1-fx)+a[i+w+1]*fx)*fy};
 const lysflate=(z,w,h,m,styrke)=>{const o=new Float32Array(w*h),g=n=>n;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,a=x?i-1:i,b=x<w-1?i+1:i,c=y?i-w:i,d=y<h-1?i+w:i,gx=(z[b]-z[a])/((b-a)*m)*styrke,gy=(z[d]-z[c])/((d-c)/w*m)*styrke,n=Math.hypot(gx,gy,1);
   o[i]=.62*Math.max(0,(.58*gx+.58*gy+.57)/n)/.57+.38*Math.max(0,(.8*gx-.15*gy+.58)/n)/.58}return o};
-const ferdigSmelt=(mal,l,u,ligg,S,stil,p)=>{const m=tegnSmelt(mal,l,p,u,ligg,S,stil==='bolger'),W=mal.width,H=mal.height,vis=v.vis;if(vis.vei&&l.veg){m.globalAlpha=S.veg[1];m.drawImage(farget(l.veg,W,H,S.veg[0]),0,0);m.globalAlpha=1}
+const ferdigSmelt=(mal,l,u,ligg,S,stil,p)=>{const m=tegnSmelt(mal,l,l.fin?skarpeData(l,p,ligg):p,u,ligg,S,stil==='bolger'),W=mal.width,H=mal.height,vis=v.vis;if(vis.vei&&l.veg){m.globalAlpha=S.veg[1];m.drawImage(farget(l.veg,W,H,S.veg[0]),0,0);m.globalAlpha=1}
  if(vis.navn&&l.navn){if(!S.mork)m.drawImage(l.navn,0,0,W,H);else m.drawImage(lyseNavn(l.navn,W,H),0,0)}
  if(vis.prikk){const x=(mx(v.prikk[1])-u.x0)/(u.x1-u.x0)*W,y=(u.y1-my(v.prikk[0]))/(u.y1-u.y0)*H;for(const[r,f]of[[17,'#fff'],[12,'#b5441f']]){m.fillStyle=f;m.beginPath();m.arc(x,y,r,0,7);m.fill()}}};
 const lyseNavn=(n,W,H)=>{const t=lerret(W,H),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(n,0,0,W,H);const d=g.getImageData(0,0,W,H),z=d.data;for(let i=0;i<z.length;i+=4)if(z[i+3]){const y=(z[i]*.3+z[i+1]*.6+z[i+2]*.1)/255,k=y>.5?Math.max(0,1-y)*1.4:1-y*.35;z[i]=11+k*230;z[i+1]=28+k*216;z[i+2]=40+k*206}g.putImageData(d,0,0);return t};
-const tegnSmelt=(mal,l,p,u,ligg,S,bolger)=>{const[,,F,SJ,SK]=S.smelt,T=l.terreng,{w,h}=p,B=p.bunn,m=u.bkm*1000/T.w,tl=terrengtall(T,u.bkm);
- const k=T.smelt??=(()=>{const f=myk(T.z,T.w,T.h,3),myktZ=myk(f,T.w,T.h,9),hell=[];for(let y=2;y<T.h-2;y+=5)for(let x=2;x<T.w-2;x+=5){const i=y*T.w+x;if(f[i]>1)hell.push(Math.hypot(f[i+1]-f[i-1],f[i+T.w]-f[i-T.w])/(2*m))}hell.sort((a,b)=>a-b);const s=hell[Math.floor(hell.length*.8)]||.1;
+// samme flate i full stoerrelse, med dobbelt saa mange bildepunkter som den foerste raske tegningen
+// enkeltprikker i skyggebildet (stoey i hoeydedataene) byttes med nabolaget
+const fjernPrikker=(d,w,h)=>{const k=new Uint8Array(w*h);for(let i=0;i<k.length;i++)k[i]=d[i*4];const o=[-2,2,-2*w,2*w,-2*w-2,-2*w+2,2*w-2,2*w+2],n=new Array(8);for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=y*w+x,g=k[i];if(Math.abs(g-k[i-2])<34&&Math.abs(g-k[i+2])<34)continue;for(let j=0;j<8;j++)n[j]=k[i+o[j]];n.sort((a,b)=>a-b);const m=(n[3]+n[4])/2;if(Math.abs(g-m)>34)d[i*4]=m}};
+const jevnSkygge=(d,w,h)=>{const c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true});g.putImageData(new ImageData(new Uint8ClampedArray(d),w,h),0,0);return mykt(c,w,h,9)};
+const skarpeData=(l,p,ligg)=>{if(l.pix2)return l.pix2;const w=ligg?2800:2000,h=ligg?2000:2800,o={w,h};o.sky=piksler(l.skarp,w,h,`rgb(${FLAT_LAND},${FLAT_LAND},${FLAT_LAND})`);fjernSkjoter(o.sky,w,h,6);fjernPrikker(o.sky,w,h);o.vann=piksler(l.vann,w,h);o.hs=mykt(l.havskygge,w,h,3,`rgb(${FLAT_HAV},${FLAT_HAV},${FLAT_HAV})`);o.bunn=p.bunn&&{...p.bunn,G:w/p.bunn.gw};return l.pix2=o};
+const LYSTAB=Float32Array.from({length:256},(_,g)=>{const q=g/FLAT_LAND;return q<1?Math.pow(q,1.15):1+(q-1)*1.25});
+const tegnSmelt=(mal,l,p,u,ligg,S,bolger)=>{const[,,F,SJ,SK]=S.smelt,skyM=p.skyM??=jevnSkygge(p.sky,p.w,p.h),T=l.terreng,{w,h}=p,B=p.bunn,m=u.bkm*1000/T.w,tl=terrengtall(T,u.bkm);
+ const k=T.smelt??=(()=>{const f=myk(T.z,T.w,T.h,3),myktZ=myk(f,T.w,T.h,5),hell=[];for(let y=2;y<T.h-2;y+=5)for(let x=2;x<T.w-2;x+=5){const i=y*T.w+x;if(f[i]>1)hell.push(Math.hypot(f[i+1]-f[i-1],f[i+T.w]-f[i-T.w])/(2*m))}hell.sort((a,b)=>a-b);const s=hell[Math.floor(hell.length*.8)]||.1;
   // halvparten jevn hoeydeskala, halvparten etter hvor mye land som ligger i hver hoeyde, saa alle fargene faar plass
   const n=512,H=new Float32Array(n),sp=tl.hoy-tl.lav;let tot=0;for(let i=0;i<myktZ.length;i+=3)if(myktZ[i]>1){H[Math.min(n-1,Math.max(0,((myktZ[i]-tl.lav)/sp*n)|0))]++;tot++}for(let i=1;i<n;i++)H[i]+=H[i-1];const K=new Float32Array(n);for(let i=0;i<n;i++)K[i]=.58*i/(n-1)+.42*H[i]/(tot||1);
   return{f,myktZ,lf:lysflate(myk(f,T.w,T.h,2),T.w,T.h,m,Math.min(5,.62/s)),lg:lysflate(myk(myktZ,T.w,T.h,22),T.w,T.h,m,Math.min(8,1.1/s)),K,n}})();
- const RL=rampe(F.map((c,i)=>[i/(F.length-1),c]),1024,1),RH=rampe([[0,SJ[0]],[.35,SJ[1]],[1,SJ[2]]],512,1),sk=hex(SK),z=blanding(k.myktZ,T.w,T.h),zf=blanding(k.f,T.w,T.h),lf=blanding(k.lf,T.w,T.h),lg=blanding(k.lg,T.w,T.h),bz=B&&blanding(B.z,B.gw,B.gh),c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data,sx=T.w/w,sy=T.h/h,sp=tl.hoy-tl.lav,e=tl.e*2.5,vm=mykt(l.vann,w,h,7),TAU=Math.PI*2;
+ const RL=rampe(F.map((c,i)=>[i/(F.length-1),c]),1024,1),RH=rampe([[0,SJ[0]],[.35,SJ[1]],[1,SJ[2]]],512,1),sk=hex(SK),z=blanding(k.myktZ,T.w,T.h),zf=blanding(k.f,T.w,T.h),lf=blanding(k.lf,T.w,T.h),lg=blanding(k.lg,T.w,T.h),bz=B&&blanding(B.z,B.gw,B.gh),c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data,sx=T.w/w,sy=T.h/h,sp=tl.hoy-tl.lav,e=tl.e*2.5,vm=mykt(l.vann,w,h,w>2000||h>2000?6:4),TAU=Math.PI*2;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,X=(x+.5)*sx-.5,Y=(y+.5)*sy-.5,va=p.vann[i+3]/255;let r=0,gg=0,b=0;const kyst=B&&B.naer[Math.min(B.gh-1,(y/B.G)|0)*B.gw+Math.min(B.gw-1,(x/B.G)|0)],sjo=va>0&&kyst;
-  if(va<1||!sjo){const h0=z(X,Y);let t=Math.min(1,Math.max(0,(h0-tl.lav)/sp)),j=t*(k.n-1),a=j|0;t=k.K[a]+(k.K[Math.min(k.n-1,a+1)]-k.K[a])*(j-a);let ly=.55*lf(X,Y)+.45*lg(X,Y);
+  if(va<1||!sjo){const h0=z(X,Y);let t=Math.min(1,Math.max(0,(h0-tl.lav)/sp)),j=t*(k.n-1),a=j|0;t=k.K[a]+(k.K[Math.min(k.n-1,a+1)]-k.K[a])*(j-a);let ly=.42*LYSTAB[p.sky[i]]+.20*lf(X,Y)+.38*lg(X,Y);const hp=(p.sky[i]-skyM[i])/FLAT_LAND;ly+=hp*(hp<0?1.05:.8);
    if(bolger){const hf=.5*h0+.5*zf(X,Y),fa=hf/e,s=Math.cos(fa*TAU),dz=Math.abs(z(X+1,Y)-z(X-1,Y))+Math.abs(z(X,Y+1)-z(X,Y-1)),d=1/(1+Math.pow(dz/e*1.5,3));ly*=1+.26*s*d;t=Math.min(1,Math.max(0,t+.03*Math.sin(fa*TAU)*d))}
-   const f=Math.min(1023,(t*1023)|0)*3,d=ly<1?Math.pow(Math.max(.04,ly),.85):1,o=ly>1?Math.min(.55,(ly-1)*.55):0;const f2=((f/3*.5)|0)*3,S0=RL[f2]*.62+sk[0]*.2,S1=RL[f2+1]*.62+sk[1]*.2,S2=RL[f2+2]*.62+sk[2]*.2;r=S0+(RL[f]-S0)*d;gg=S1+(RL[f+1]-S1)*d;b=S2+(RL[f+2]-S2)*d;r+=(255-r)*o*.85;gg+=(244-gg)*o*.7;b+=(224-b)*o*.55;
+   const f=Math.min(1023,(t*1023)|0)*3,d=ly<1?Math.pow(Math.max(.04,ly),.85):1,o=ly>1?Math.min(.55,(ly-1)*.55):0;const f2=((f/3*.5)|0)*3,S0=RL[f2]*.62+sk[0]*.2,S1=RL[f2+1]*.62+sk[1]*.2,S2=RL[f2+2]*.62+sk[2]*.2;r=S0+(RL[f]-S0)*d;gg=S1+(RL[f+1]-S1)*d;b=S2+(RL[f+2]-S2)*d;const f3=Math.min(1023,(t*1023+190)|0)*3,hv=.12+.75*t*t;r+=(RL[f3]*(1-hv)+255*hv-r)*o*.9;gg+=(RL[f3+1]*(1-hv)+246*hv-gg)*o*.9;b+=(RL[f3+2]*(1-hv)+228*hv-b)*o*.9;
    const iv=vm[i+3]/255*(kyst?0:1);if(iv>0){const n=iv*iv*(3-2*iv)*.42;r+=(S0-r)*n;gg+=(S1-gg)*n;b+=(S2-b)*n}}
   if(sjo&&va>0){const d=bz((x+.5)/B.G-.5,(y+.5)/B.G-.5),f=Math.min(511,(Math.min(1,Math.max(0,d)/B.dyp)*511)|0)*3,hs=p.hs[i]/FLAT_HAV,ve=.35,l2=1+(Math.min(1.3,hs)-1)*ve;r+=(RH[f]*l2-r)*va;gg+=(RH[f+1]*l2-gg)*va;b+=(RH[f+2]*l2-b)*va}
   q[i]=r+Math.random()-.5;q[i+1]=gg+Math.random()-.5;q[i+2]=b+Math.random()-.5;q[i+3]=255}
  g.putImageData(bi,0,0);const W=ligg?2800:2000,H=ligg?2000:2800;mal.width=W;mal.height=H;const M=mal.getContext('2d');M.imageSmoothingQuality='high';M.drawImage(c,0,0,W,H);
  // gloeden: de lyse partiene flyter ut over det som ligger rundt
- const kopi=lerret(W/4,H/4),kx=kopi.getContext('2d');kx.drawImage(sky(c,W,H,4),0,0);kx.globalCompositeOperation='multiply';kx.drawImage(kopi,0,0);M.globalCompositeOperation='screen';for(const[d,o]of S.mork?[[14,.32],[50,.34],[140,.26]]:[[40,.1]]){M.globalAlpha=o;M.drawImage(sky(kopi,W,H,d),0,0,W,H)}M.globalAlpha=1;M.globalCompositeOperation='source-over';return M};
+ const kopi=lerret(W/4,H/4),kx=kopi.getContext('2d');kx.drawImage(sky(c,W,H,4),0,0);kx.globalCompositeOperation='multiply';kx.drawImage(kopi,0,0);M.globalCompositeOperation='screen';for(const[d,o]of S.mork?[[14,.16],[50,.26],[140,.24]]:[[40,.07]]){M.globalAlpha=o;M.drawImage(sky(kopi,W,H,d),0,0,W,H)}M.globalAlpha=1;M.globalCompositeOperation='source-over';return M};
 const tegn=(mal,l,u,ligg,stil)=>{const S=stilNaa(),vis=v.vis,koter=S.ekstra==='terreng'&&!S.smelt?KUNST[stil][v.farge[stil]]:null,p=l.pix??=klargjor(l,ligg,u.bkm),{w,h}=p,n=w*h*4,c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data;
  if(S.smelt)return ferdigSmelt(mal,l,u,ligg,S,stil,p);const RL=rampe(S.land,1024,1200),RH=rampe(S.hav,512,470),TL=lysTabell(FLAT_LAND,1.25,...S.ls),TH=lysTabell(FLAT_HAV,1.35,...S.hs),V=hex(S.vann),F=flatelag(p,S);
  const HT=new Uint16Array(256);for(let i=0;i<256;i++)HT[i]=Math.round(Math.min(1023,meter(i)/p.topp*1023))*3;
@@ -1065,7 +1071,7 @@ const lag=async()=>{const nr=++v.jobb,u=utsnitt(),ligg=v.ligg,t=performance.now(
  try{const l=await hentLag(u,ligg,f=>{if(nr===v.jobb)$('strek').style.width=4+f*90+'%'});if(nr!==v.jobb)return;
   const antall=await dek;if(nr!==v.jobb)return;if(!antall){$('strek').style.width='0';$('lastetekst').textContent='Vi har ikke kart over dette området ennå. Kartene dekker Fastlands-Norge og kysten.';return}
   const t1=performance.now();$('lastetekst').textContent='Tegner kartet';await new Promise(r=>setTimeout(r,20));if(nr!==v.jobb)return;l.ligg=ligg;const ek=stilNaa().ekstra;if(ek)l[ek]=await hentEtt(ek,u,ligg);if(nr!==v.jobb)return;tegn(c,l,u,ligg,v.stil);v.lag=l;merkValg();$('laster').hidden=true;
-  $('tid').textContent=`Klar på ${tall((performance.now()-t)/1000)} s`;window.sisteTid={hent:t1-t,tegn:performance.now()-t1,borte:l.borte};
+  $('tid').textContent=`Klar på ${tall((performance.now()-t)/1000)} s`;if(stilNaa().smelt)skarpere(l,nr);window.sisteTid={hent:t1-t,tegn:performance.now()-t1,borte:l.borte};
   if(antall<5)$('kopiert').textContent='Deler av utsnittet ligger utenfor Norge. Der mangler skog, veier og navn.';
   husk();if(!l.terreng&&!DEMO)l.terrengP=hentTerreng(u,ligg).catch(()=>null); // hentes paa forhaand, saa Strek og Gloed kommer fort
   if(l.borte.length)$('kopiert').textContent='Noen kartlag svarte ikke, så forhåndsvisningen mangler litt.'
@@ -1074,10 +1080,11 @@ const STILNAVN={dag:'Dag',dus:'Dus',kveld:'Kveld',vinter:'Vinter',turkart:'Turka
 const merkValg=()=>{document.querySelectorAll('[data-stil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stil===v.stil));const K=KUNST[v.stil],f=$('farger'),T=v.lag?.terreng?.tall;$('avstand').textContent=K&&(v.stil==='strek'||v.stil==='glod')&&T?`Avstand mellom kotene: ${T.e} m`:'';f.hidden=!K;f.replaceChildren();
  if(K)for(const[k,x]of Object.entries(K)){const b=document.createElement('button'),i=document.createElement('i');i.style.background=x[1];b.append(i,x[0]);b.setAttribute('aria-pressed',k===v.farge[v.stil]);b.onclick=()=>{v.farge[v.stil]=k;merkValg();tegnNaa()};f.append(b)}
  for(const k of['navn','vei','prikk']){$('v_'+k).checked=!!v.vis[k];$('v_'+k).disabled=stilNaa().laast&&k!=='prikk'}};
+const skarpere=async(l,nr)=>{if(!stilNaa().smelt||l.fin)return;$('tid').textContent='Gjør kartet skarpere';try{l.skarp??=await hentEtt('skarp',v.utsnitt,l.ligg);if(nr!==v.jobb)return;await new Promise(r=>setTimeout(r,30));if(nr!==v.jobb)return;l.fin=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);$('tid').textContent=''}catch{if(nr===v.jobb)$('tid').textContent=''}};
 const tegnNaa=async()=>{const l=v.lag;if(!l)return;const nr=++v.jobb,e=stilNaa().ekstra;
  if(e&&!l[e]){$('laster').hidden=false;$('strek').style.width='45%';$('lastetekst').textContent=e==='terreng'?'Henter ekte høyder':'Henter turkartet';
   try{l[e]=(e==='terreng'&&await l.terrengP)||await hentEtt(e,v.utsnitt,l.ligg)}catch{if(nr===v.jobb){$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarte ikke. Velg stilen en gang til.'}return}if(nr!==v.jobb)return}
- $('laster').hidden=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);merkValg();husk()};
+ $('laster').hidden=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);skarpere(l,nr);merkValg();husk()};
 const stil=s=>{v.stil=s;v.vis={...stilNaa().std};merkValg();return tegnNaa()};
 document.querySelectorAll('[data-stil]').forEach(b=>b.onclick=()=>stil(b.dataset.stil));
 for(const k of['navn','vei','prikk'])$('v_'+k).onchange=e=>{v.vis[k]=e.target.checked?1:0;tegnNaa()};
