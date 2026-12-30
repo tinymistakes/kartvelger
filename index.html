@@ -958,7 +958,7 @@ const flatelag=(p,S)=>{const hvit=i=>p.are[i]>250&&p.are[i+1]>250&&p.are[i+2]>25
  g.putImageData(d,0,0);return mykt(c,p.w,p.h,2.5)};
 const sky=(b,W,H,del)=>{const c=lerret(W/del,H/del),g=c.getContext('2d');g.imageSmoothingQuality='high';let s=b,w=b.width||b.naturalWidth,h=b.height||b.naturalHeight;while(w/2>c.width){const t=lerret(w/2,h/2),tg=t.getContext('2d');tg.drawImage(s,0,0,t.width,t.height);s=t;w=t.width;h=t.height}g.drawImage(s,0,0,c.width,c.height);return c};
 // Koter regnet ut fra ekte hoeyder. Fargen foelger laveste og hoeyeste punkt i utsnittet, og avstanden mellom kotene foelger hvor bratt det er
-const NIVAA=[5,10,20,30,50,75,100,150,200,250,300,400,500,700], AVSTAND=[2,5,10,20,25,50,100];
+const NIVAA=[5,10,20,30,50,75,100,150,200,250,300,400,500,700], AVSTAND=[2,5,10,20,25,50];
 const myk=(z,w,h,n)=>{let a=z;for(let k=0;k<n;k++){const b=new Float32Array(a.length),c=new Float32Array(a.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;b[i]=(a[x?i-1:i]+2*a[i]+a[x<w-1?i+1:i])/4}for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;c[i]=(b[y?i-w:i]+2*b[i]+b[y<h-1?i+w:i])/4}a=c}return a};
 // finner linjene for alle nivaaer: nivaa -> Path2D
 const isolinjer=(z,w,h,nivaa,sx,sy,vann)=>{const ut=nivaa.map(()=>new Path2D),n=nivaa.length;
