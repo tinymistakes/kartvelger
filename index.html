@@ -871,9 +871,36 @@ const piksler=(b,w,h,bunn)=>{const c=lerret(w,h),g=c.getContext('2d',{willReadFr
 const mykt=(b,w,h,del,bunn)=>{const c=lerret(w/del,h/del),g=c.getContext('2d',{willReadFrequently:true});if(bunn){g.fillStyle=bunn;g.fillRect(0,0,c.width,c.height)}g.imageSmoothingQuality='high';if(b)g.drawImage(b,0,0,c.width,c.height);return piksler(c,w,h)};
 const farget=(b,w,h,f)=>{const c=lerret(w,h),g=c.getContext('2d');g.drawImage(b,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle=f;g.fillRect(0,0,w,h);return c};
 const FLAT_LAND=164, FLAT_HAV=181;
-const klargjor=(l,ligg)=>{const w=ligg?1960:1400,h=ligg?1400:1960,p={w,h};
+// Sjoekartets farger -> dybdeomraade i meter (lest ut av Kartverkets tjeneste)
+const DYBDER=[[230,0,5],[219,5,10],[209,10,20],[199,20,50],[195,30,40],[189,40,50],[184,50,100],[171,100,200],[166,150,200],[161,200,300],[156,250,300],[150,300,400],[145,350,400],[140,400,500],[137,450,500],[135,600,800],[131,800,1200]];
+// Regner ut en jevn havbunn: flaten glattes, men holdes innenfor dybdeomraadet sjoekartet oppgir, og er 0 ved land
+const havbunn=(l,w,h,bkm)=>{const G=4,gw=Math.round(w/G),gh=Math.round(h/G),N=gw*gh,va=piksler(l.vann,gw*2,gh*2),dy=piksler(l.dybde,gw*3,gh*3),lo=new Float32Array(N),hi=new Float32Array(N),hav=new Uint8Array(N);
+ const slag=new Int16Array(256).fill(-1);for(let r=126;r<256;r++){let b=-1,f=4;DYBDER.forEach((d,i)=>{const a=Math.abs(d[0]-r);if(a<f){f=a;b=i}});slag[r]=b}
+ const ko=[];for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=y*gw+x,k=(y*2*gw*2+x*2)*4,v=va[k+3]+va[k+7]+va[k+gw*8+3]+va[k+gw*8+7],j=((y*3+1)*gw*3+x*3+1)*4;
+  const c=dy[j+3]>250?slag[dy[j]]:-1;if(v<400&&c<0){hav[i]=0;continue}hav[i]=1;lo[i]=0;hi[i]=9999;if(c>=0){lo[i]=DYBDER[c][1];hi[i]=DYBDER[c][2];hav[i]=2;ko.push(i)}}
+ // vann som henger sammen med sjoeen er sjoe, resten er innsjoeer
+ for(let q=0;q<ko.length;q++){const i=ko[q],x=i%gw;for(const n of[x?i-1:-1,x<gw-1?i+1:-1,i-gw,i+gw])if(n>=0&&n<N&&hav[n]===1){hav[n]=3;ko.push(n)}}
+ let z=new Float32Array(N);for(let i=0;i<N;i++)if(hav[i]>1)z[i]=hav[i]===2?(lo[i]+hi[i])/2:3;
+ const glatt=(a,sg,m)=>{const r=Math.max(1,Math.round(sg)),t=new Float32Array(N),n=new Float32Array(N),u=new Float32Array(N),o=new Float32Array(N);const kj=(src,dst,dx)=>{const L=dx?gw:gh,M=dx?gh:gw,st=dx?1:gw,os=dx?gw:1;for(let q=0;q<M;q++){let su=0,b=q*os;for(let k=-r;k<=r;k++)su+=src[b+Math.min(L-1,Math.max(0,k))*st];for(let k=0;k<L;k++){dst[b+k*st]=su/(2*r+1);su+=src[b+Math.min(L-1,k+r+1)*st]-src[b+Math.max(0,k-r)*st]}}};
+  for(let i=0;i<N;i++){n[i]=m[i];t[i]=a[i]*m[i]}for(let k=0;k<2;k++){kj(t,u,1);kj(u,t,0);kj(n,o,1);kj(o,n,0)}for(let i=0;i<N;i++)t[i]=n[i]>1e-4?t[i]/n[i]:0;return t};
+ const alt=new Float32Array(N).fill(1),sj=new Float32Array(N);for(let i=0;i<N;i++)sj[i]=hav[i]>1?1:0;
+ for(const sg of[14,10,7,5,4,3,3,2,2,2,1,1]){const g=glatt(z,sg,alt);for(let i=0;i<N;i++)z[i]=sj[i]?Math.min(hi[i],Math.max(lo[i],g[i])):0}
+ z=glatt(z,1.2,sj);
+ // skygge av den utregnede flaten, samme lysretning som Kartverket (nordvest)
+ const m=bkm*1000/gw,syn=new Float32Array(N),X=1.5,cz=Math.SQRT1_2;
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=y*gw+x;if(!sj[i]){syn[i]=FLAT_HAV;continue}const v=n=>sj[n]?z[n]:z[i],a=x?i-1:i,b=x<gw-1?i+1:i,c=y?i-gw:i,d=y<gh-1?i+gw:i,gx=-(v(b)-v(a))/((b-a)*m)*X,gy=-(v(d)-v(c))/((d-c)/gw*m)*X;syn[i]=Math.max(62,(cz+.5*(gx+gy))/Math.hypot(gx,gy,1)*255)}
+ const ss=glatt(syn,1.5,sj);
+ // den detaljerte modellen tones gradvis ut der den slutter
+ const hs=piksler(l.havskygge,gw,gh),dek=new Float32Array(N);for(let i=0;i<N;i++)dek[i]=hs[i*4+3]>200?1:0;const W=glatt(dek,9,sj),vekt=new Float32Array(N);for(let i=0;i<N;i++){const t=Math.min(1,Math.max(0,(W[i]-.52)/.42));vekt[i]=t*t*(3-2*t)}
+ const naer=new Uint8Array(N);for(let y=2;y<gh-2;y++)for(let x=2;x<gw-2;x++){const i=y*gw+x;if(sj[i])for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)naer[i+a*gw+b]=1}for(let i=0;i<N;i++)if(sj[i])naer[i]=1;
+ // utvid litt inn over land, saa kystlinjen ikke faar en kant
+ const Z=glatt(z,2,sj),SS=glatt(ss,2,sj),VV=glatt(vekt,2,sj);for(let i=0;i<N;i++)if(!sj[i]){z[i]=Math.min(Z[i],3);ss[i]=SS[i];vekt[i]=VV[i]}
+  // grunne omraader faar bruke hele fargeskalaen, slik snaufjellet gjoer paa land
+ const pr=[];for(let i=0;i<N;i+=7)if(sj[i])pr.push(z[i]);pr.sort((a,b)=>a-b);const dyp=Math.min(470,Math.max(160,pr[Math.floor(pr.length*.985)]||470));
+ return{dyp,G,gw,gh,z,syn:ss,vekt,naer}};
+const klargjor=(l,ligg,bkm)=>{const w=ligg?1960:1400,h=ligg?1400:1960,p={w,h};
  p.sky=piksler(l.skygge,w,h,`rgb(${FLAT_LAND},${FLAT_LAND},${FLAT_LAND})`);fjernSkjoter(p.sky,w,h);p.vann=piksler(l.vann,w,h);p.hs=mykt(l.havskygge,w,h,2,`rgb(${FLAT_HAV},${FLAT_HAV},${FLAT_HAV})`);
- p.dyb=mykt(l.dybde,w,h,7);p.dybk=piksler(l.dybde,w,h);p.hoy=mykt(l.hoyde,w,h,6,'rgb(97,97,97)');p.are=piksler(l.areal,w,h);
+ p.bunn=l.dybde?havbunn(l,w,h,bkm):null;p.hoy=mykt(l.hoyde,w,h,6,'rgb(97,97,97)');p.are=piksler(l.areal,w,h);
  let mk=0;for(let i=0;i<p.hoy.length;i+=64)if(p.hoy[i]>mk)mk=p.hoy[i];p.topp=Math.max(1200,meter(mk));return p};
 const fjernSkjoter=(d,w,h)=>{const k=new Uint8Array(w*h);for(let i=0;i<k.length;i++)k[i]=d[i*4];const D=4;for(let y=D;y<h-D;y++)for(let x=D;x<w-D;x++){const i=y*w+x,g=k[i];if(g>120)continue;const a=k[i-D],b=k[i+D],c=k[i-D*w],e=k[i+D*w];
  if(Math.min(a,b)-g>38&&Math.abs(a-b)<26)d[i*4]=(a+b)/2;else if(Math.min(c,e)-g>38&&Math.abs(c-e)<26)d[i*4]=(c+e)/2}};
@@ -881,13 +908,15 @@ const flatelag=(p,S)=>{const hvit=i=>p.are[i]>250&&p.are[i+1]>250&&p.are[i+2]>25
  for(let i=0;i<a.length;i+=4){if(a[i+3]<200)continue;let t;for(const[r,gg,b,k]of FLATE)if(Math.abs(a[i]-r)+Math.abs(a[i+1]-gg)+Math.abs(a[i+2]-b)<16){t=T[k];break}if(!t&&hvit(i)&&hvit(i-96)&&hvit(i+96)&&hvit(i-96*p.w)&&hvit(i+96*p.w)&&hvit(i-40*p.w)&&hvit(i+40*p.w))t=T.is;if(t){q[i]=t[0];q[i+1]=t[1];q[i+2]=t[2];q[i+3]=t[3]}}
  g.putImageData(d,0,0);return mykt(c,p.w,p.h,2.5)};
 const sky=(b,W,H,del)=>{const c=lerret(W/del,H/del),g=c.getContext('2d');g.imageSmoothingQuality='high';let s=b,w=b.width||b.naturalWidth,h=b.height||b.naturalHeight;while(w/2>c.width){const t=lerret(w/2,h/2),tg=t.getContext('2d');tg.drawImage(s,0,0,t.width,t.height);s=t;w=t.width;h=t.height}g.drawImage(s,0,0,c.width,c.height);return c};
-const tegn=(mal,l,u,ligg,stil)=>{const S=STIL[stil],p=l.pix??=klargjor(l,ligg),{w,h}=p,n=w*h*4,c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data;
+const tegn=(mal,l,u,ligg,stil)=>{const S=STIL[stil],p=l.pix??=klargjor(l,ligg,u.bkm),{w,h}=p,n=w*h*4,c=lerret(w,h),g=c.getContext('2d',{willReadFrequently:true}),bi=g.createImageData(w,h),q=bi.data;
  const RL=rampe(S.land,1024,1200),RH=rampe(S.hav,512,470),TL=lysTabell(FLAT_LAND,1.25,...S.ls),TH=lysTabell(FLAT_HAV,1.35,...S.hs),V=hex(S.vann),F=flatelag(p,S);
  const HT=new Uint16Array(256);for(let i=0;i<256;i++)HT[i]=Math.round(Math.min(1023,meter(i)/p.topp*1023))*3;
- const DT=new Uint16Array(256);for(let i=0;i<256;i++){const t=Math.min(1,Math.max(0,(230-i)/90));DT[i]=Math.round(t**2*430/470*511)*3}
+ const B=p.bunn,DY=d=>Math.round(Math.min(1,Math.max(0,d)/(B.dyp))*511)*3;
  for(let i=0;i<n;i+=4){const va=p.vann[i+3]/255;let r=0,gg=0,b=0;
   if(va<1){const k=HT[p.hoy[i]],f=F[i+3]/255,s=p.sky[i]*3;r=(RL[k]+(F[i]-RL[k])*f)*TL[s];gg=(RL[k+1]+(F[i+1]-RL[k+1])*f)*TL[s+1];b=(RL[k+2]+(F[i+2]-RL[k+2])*f)*TL[s+2]}
-  if(va>0){let R0=V[0],G0=V[1],B0=V[2];if(p.dyb[i+3]>60&&p.dybk[i+3]>0){const k=DT[p.dyb[i]],s=p.hs[i]*3;R0=RH[k]*TH[s];G0=RH[k+1]*TH[s+1];B0=RH[k+2]*TH[s+2]}r+=(R0-r)*va;gg+=(G0-gg)*va;b+=(B0-b)*va}
+  if(va>0){let R0=V[0],G0=V[1],B0=V[2];if(B){const pi=i>>2,px=(pi%w+.5)/B.G-.5,py=((pi/w|0)+.5)/B.G-.5,x0=Math.max(0,Math.min(B.gw-2,px|0)),y0=Math.max(0,Math.min(B.gh-2,py|0)),q0=y0*B.gw+x0;
+   if(B.naer[q0]){const fx=Math.min(1,Math.max(0,px-x0)),fy=Math.min(1,Math.max(0,py-y0)),a=(1-fx)*(1-fy),b=fx*(1-fy),c=(1-fx)*fy,d=fx*fy,e=q0+B.gw,les=f=>f[q0]*a+f[q0+1]*b+f[e]*c+f[e+1]*d,z=les(B.z),v=les(B.vekt),s=Math.min(255,Math.max(0,Math.round(p.hs[i]*v+les(B.syn)*(1-v))))*3,k=DY(z);R0=RH[k]*TH[s];G0=RH[k+1]*TH[s+1];B0=RH[k+2]*TH[s+2]}}
+  r+=(R0-r)*va;gg+=(G0-gg)*va;b+=(B0-b)*va}
   q[i]=r;q[i+1]=gg;q[i+2]=b;q[i+3]=255}
  g.putImageData(bi,0,0);
  const W=ligg?2800:2000,H=ligg?2000:2800;mal.width=W;mal.height=H;const m=mal.getContext('2d');m.drawImage(c,0,0,W,H);
