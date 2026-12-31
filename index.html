@@ -766,7 +766,7 @@ p{margin:0}
   <p class="hint" id="hint">Dra kartet på plass i rammen. Trykk på kartet for å flytte markøren.</p>
   <div class="rad"><div class="valg" role="group" aria-label="Retning"><button id="staa" aria-pressed="true">Stående</button><button id="ligg" aria-pressed="false">Liggende</button></div>
   <button class="hoved" id="se">Se kartet</button></div>
-  <p class="kred">Kart: © <a href="https://www.kartverket.no">Kartverket</a> (CC BY 4.0)</p>
+  <p class="kred">Kart: © <a href="https://www.kartverket.no">Kartverket</a> (CC BY 4.0), <a href="https://mapterhorn.com/attribution">Mapterhorn</a></p>
  </section>
 </main>
 <section id="vis" hidden aria-label="Forhåndsvisning"><div class="visinn">
@@ -882,13 +882,22 @@ const lesTiff=ab=>{const d=new DataView(ab),le=d.getUint16(0)===0x4949,o=d.getUi
 // samme utsnitt hentes bare en gang, ogsaa naar flere ber om det samtidig
 let terrMinne={};
 const hentTerreng=(u,ligg)=>{const n=[u.x0,u.y0,u.x1,u.y1,ligg,DEMO?v.demo:''].join();if(terrMinne.n!==n){const p=hentTerrengNaa(u,ligg);terrMinne={n,p};p.catch(()=>{if(terrMinne.p===p)terrMinne={}})}return terrMinne.p};
+// uavhengig reserve for hoeyder, saa kartet kommer selv om Kartverkets hoeydetjenester er nede
+const FLISER=[['https://tiles.mapterhorn.com/','.webp',512],['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/','.png',256]];
+const flisHoyder=async(u,w,h,[rot,ende,N])=>{const O=2*Math.PI*R,z=Math.max(6,Math.min(14,Math.ceil(Math.log2(O/N/((u.x1-u.x0)/w))-.25))),n=2**z*N/O,X0=(u.x0+O/2)*n,Y0=(O/2-u.y1)*n,sx=(u.x1-u.x0)*n/w,sy=(u.y1-u.y0)*n/h,a0=Math.floor((X0-1)/N),b0=Math.floor((Y0-1)/N),a1=Math.floor((X0+sx*w+1)/N),b1=Math.floor((Y0+sy*h+1)/N),W=(a1-a0+1)*N,H=(b1-b0+1)*N,Z=new Float32Array(W*H),L=[];let fikk=0;
+ for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++)L.push([a,b]);
+ await Promise.all(L.map(async([a,b])=>{const r=await fetch(`${rot}${z}/${a}/${b}${ende}`,{signal:AbortSignal.timeout(15000)});if(r.status===404||r.status===204)return;if(!r.ok)throw Error(r.status);const i=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=lerret(N,N),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);const d=g.getImageData(0,0,N,N).data;fikk++;
+  for(let y=0,k=0;y<N;y++){let o=((b-b0)*N+y)*W+(a-a0)*N;for(let x=0;x<N;x++,k+=4,o++){const v=d[k]*256+d[k+1]+d[k+2]/256-32768;Z[o]=v>0?v:0}}}));if(!fikk)throw Error('fliser');
+ const ut=new Float32Array(w*h),dx=X0-a0*N,dy=Y0-b0*N;for(let y=0;y<h;y++){const q=dy+(y+.5)*sy-.5,j=Math.max(0,Math.min(H-2,Math.floor(q))),t=q-j;for(let x=0;x<w;x++){const p=dx+(x+.5)*sx-.5,i=Math.max(0,Math.min(W-2,Math.floor(p))),e=p-i,o=j*W+i;ut[y*w+x]=(Z[o]*(1-e)+Z[o+1]*e)*(1-t)+(Z[o+W]*(1-e)+Z[o+W+1]*e)*t}}
+ return{w,h,z:ut,reserve:1}};
+const fraFliser=(u,w,h)=>flisHoyder(u,w,h,FLISER[0]).catch(()=>flisHoyder(u,w,h,FLISER[1]));
 // reserve naar skyggekartet er tregt eller nede: skyggen regnes ut av hoeydene (annen server)
-const skyggeFraHoyder=async(u,ligg)=>{const T=await hentTerreng(u,ligg),{w,h}=T,z=myk(T.z,w,h,1),m=u.bkm*1000/w,c=lerret(w,h),g=c.getContext('2d'),d=g.createImageData(w,h),q=d.data;
+const skyggeFraHoyder=async(u,ligg)=>{const T=await(DEMO?hentTerreng(u,ligg):Promise.any([fraFliser(u,ligg?1960:1400,ligg?1400:1960),hentTerreng(u,ligg)])),{w,h}=T,z=myk(T.z,w,h,1),m=u.bkm*1000/w,c=lerret(w,h),g=c.getContext('2d'),d=g.createImageData(w,h),q=d.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,a=x?i-1:i,b=x<w-1?i+1:i,e=y?i-w:i,f=y<h-1?i+w:i,gx=-(z[b]-z[a])/((b-a)*m),gy=-(z[f]-z[e])/((f-e)/w*m),s=Math.max(0,(Math.SQRT1_2-.4*(gx+gy))/Math.hypot(gx,gy,1))*232;q[i*4]=q[i*4+1]=q[i*4+2]=s;q[i*4+3]=255}
  g.putImageData(d,0,0);return c};
 const hentSkygge=(u,ligg)=>{const p=hentEtt('skygge',u,ligg);let ferdig=0;p.then(()=>{ferdig=1},()=>{});return Promise.any([p,new Promise((ok,nei)=>{const start=()=>{if(!ferdig)skyggeFraHoyder(u,ligg).then(ok,nei)},t=setTimeout(start,6000);p.catch(()=>{clearTimeout(t);start()})})])};
 const hentTerrengNaa=async(u,ligg)=>{const w=ligg?1120:800,h=ligg?800:1120,url=DEMO?DEMO.mappe+v.demo+'_terreng.tif':`https://hoydedata.no/arcgis/rest/services/NHM_DTM_TOPOBATHY_25833/ImageServer/exportImage?bbox=${[u.x0,u.y0,u.x1,u.y1].map(n=>n.toFixed(1)).join(',')}&bboxSR=3857&imageSR=3857&size=${w},${h}&interpolation=RSP_BilinearInterpolation&f=image&format=tiff&pixelType=S16`;
- const hent=async()=>{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return lesTiff(await r.arrayBuffer())};return hent().catch(hent)};
+ const hent=async()=>{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return lesTiff(await r.arrayBuffer())};if(DEMO)return hent().catch(hent);const p=hent();let ferdig=0;p.then(()=>{ferdig=1},()=>{});return Promise.any([p,new Promise((ok,nei)=>{const start=()=>{if(!ferdig)fraFliser(u,w,h).then(ok,nei)},t=setTimeout(start,5000);p.catch(()=>{clearTimeout(t);start()})})])};
 const hentEtt=async(k,u,ligg)=>{if(k==='terreng')return hentTerreng(u,ligg);const[tj,l,b,ekstra]=LAG[k]||EKSTRA[k],w=ligg?Math.round(b*1.4):b,h=ligg?b:Math.round(b*1.4);
  if(DEMO){const n=v.demo+'_'+k,bb=DEMO.steder[v.demo].bb,i=await(demoBilder[n]??=fetch(DEMO.mappe+n+'.webp').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>bildeFra(URL.createObjectURL(b)))),c=lerret(w,h),s=i.naturalWidth/(bb[2]-bb[0]),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,(u.x0-bb[0])*s,(bb[3]-u.y1)*s,(u.x1-u.x0)*s,(u.y1-u.y0)*s,0,0,w,h);return c}
  const url=`${WMS}${tj}?service=WMS&version=1.3.0&request=GetMap&layers=${l}&styles=&crs=EPSG:3857&bbox=${[u.x0,u.y0,u.x1,u.y1].map(n=>n.toFixed(1)).join(',')}&width=${w}&height=${h}&format=image/png&transparent=true${ekstra}`.replaceAll('SONE',u.lo<10.5?'25832':'25833'); // sone 33-tjenesten dekker resten av landet
@@ -1146,20 +1155,20 @@ const lag=async()=>{const nr=++v.jobb,u=utsnitt(),ligg=v.ligg,t=performance.now(
   if(antall<5)$('kopiert').textContent='Deler av utsnittet ligger utenfor Norge. Der mangler skog, veier og navn.';
   husk();if(!l.terreng&&!DEMO)l.terrengP=hentTerreng(u,ligg).catch(()=>null); // hentes paa forhaand, saa Strek og Gloed kommer fort
   if(l.borte.length)$('kopiert').textContent='Noen kartlag svarte ikke, så forhåndsvisningen mangler litt.'
- }catch(e){if(nr!==v.jobb)return;console.error(e);$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarer ikke akkurat nå. Vent litt og prøv igjen.';$('igjen').hidden=false;$('strek').parentNode.hidden=true}};
+ }catch(e){if(nr!==v.jobb)return;clearTimeout(v.treg);console.error(e);$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarer ikke akkurat nå. Vent litt og prøv igjen.';$('igjen').hidden=false;$('strek').parentNode.hidden=true}};
 const STILNAVN={dag:'Dag',dus:'Dus',kveld:'Kveld',vinter:'Vinter',turkart:'Turkart',relieff:'Relieff',strek:'Strek',glod:'Glød',smelt:'Smelt',bolger:'Bølger',gips:'Gips'};
 const merkValg=()=>{document.querySelectorAll('[data-stil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stil===v.stil));const K=KUNST[v.stil],f=$('farger'),T=v.lag?.terreng?.tall;$('avstand').textContent=K&&(v.stil==='strek'||v.stil==='glod')&&T?`Avstand mellom kotene: ${T.e} m`:'';f.hidden=!K;f.replaceChildren();
  if(K)for(const[k,x]of Object.entries(K).filter(([k])=>!UTVALG[v.stil]||UTVALG[v.stil].includes(k)||k===v.farge[v.stil])){const b=document.createElement('button'),i=document.createElement('i');i.style.background=x[1];b.append(i,x[0]);b.setAttribute('aria-pressed',k===v.farge[v.stil]);b.onclick=()=>{v.farge[v.stil]=k;merkValg();tegnNaa()};f.append(b)}
  for(const k of['navn','vei']){$('v_'+k).checked=!!v.vis[k];$('v_'+k).disabled=!!stilNaa().laast}document.querySelectorAll('[data-merke]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.merke===+v.vis.prikk));$('merkevalg').hidden=!v.vis.prikk;document.querySelectorAll('[data-mfarge]').forEach(b=>{const n=+b.dataset.mfarge;b.disabled=n===3&&v.vis.prikk===2;b.setAttribute('aria-pressed',n===(v.vis.prikk===2&&v.mfarge===3?0:v.mfarge||0))})};
-const skarpere=async(l,nr)=>{if(!stilNaa().smelt||l.fin)return;$('tid').textContent='Gjør kartet skarpere';try{l.skarp??=await hentEtt('skarp',v.utsnitt,l.ligg);if(nr!==v.jobb)return;await new Promise(r=>setTimeout(r,30));if(nr!==v.jobb)return;l.fin=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);$('tid').textContent=''}catch{if(nr===v.jobb)$('tid').textContent=''}};
+const skarpere=async(l,nr)=>{if(!stilNaa().smelt||l.fin)return;$('tid').textContent='Gjør kartet skarpere';try{l.skarp??=await hentEtt('skarp',v.utsnitt,l.ligg).catch(()=>skyggeFraHoyder(v.utsnitt,l.ligg));if(nr!==v.jobb)return;await new Promise(r=>setTimeout(r,30));if(nr!==v.jobb)return;l.fin=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);$('tid').textContent=''}catch{if(nr===v.jobb)$('tid').textContent=''}};
 const tegnNaa=async()=>{const l=v.lag;if(!l)return;$('igjen').hidden=true;$('strek').parentNode.hidden=false;const nr=++v.jobb,e=stilNaa().ekstra;
  if(e&&!l[e]){$('laster').hidden=false;$('strek').style.width='45%';$('lastetekst').textContent=e==='terreng'?'Henter ekte høyder':'Henter turkartet';
   try{l[e]=(e==='terreng'&&await l.terrengP)||await hentEtt(e,v.utsnitt,l.ligg)}catch{if(nr===v.jobb){$('strek').style.width='0';$('lastetekst').textContent='Kartverket svarer ikke akkurat nå. Vent litt og prøv igjen.';$('igjen').hidden=false;$('strek').parentNode.hidden=true}return}if(nr!==v.jobb)return}
  $('laster').hidden=true;tegn($('lerret'),l,v.utsnitt,l.ligg,v.stil);skarpere(l,nr);merkValg();husk()};
 const stil=s=>{v.stil=s;v.vis={...stilNaa().std};if(v.merke!=null)v.vis.prikk=v.merke;merkValg();return tegnNaa()};
 document.querySelectorAll('[data-stil]').forEach(b=>b.onclick=()=>stil(b.dataset.stil));if(matchMedia('(pointer:coarse)').matches&&navigator.share)$('kopier').textContent='Del kartet';
-const nyMerke=async()=>{merkValg();const l=v.lag,u=v.utsnitt;if(!l)return;if(!v.fritt&&(v.vis.prikk===3||v.vis.prikk===4)&&!l.terreng){try{l.terreng=await(l.terrengP||hentTerreng(u,l.ligg))||undefined}catch{}if(v.lag!==l)return}
- if(!renGjelder()||!$('laster').hidden)return tegnNaa();const c=$('lerret'),m=c.getContext('2d',{willReadFrequently:true});m.save();m.setTransform(1,0,0,1,0,0);m.globalAlpha=1;m.globalCompositeOperation='source-over';m.drawImage(v.ren,0,0);tegnMerke(m,stilNaa(),...merkepunkt(l,u,c.width,c.height),v.vis.prikk);m.restore();settTittel();husk()};
+const nyMerke=()=>{merkValg();const l=v.lag,u=v.utsnitt;if(!l)return;settMerke();if(!v.fritt&&(v.vis.prikk===3||v.vis.prikk===4)&&!l.terreng)(l.terrengP||hentTerreng(u,l.ligg)).catch(()=>null).then(async T=>{T||=await hentTerreng(u,l.ligg).catch(()=>null);if(T&&v.lag===l){l.terreng=T;settMerke()}})};
+const settMerke=()=>{const l=v.lag,u=v.utsnitt;if(!renGjelder()||!$('laster').hidden)return tegnNaa();const c=$('lerret'),m=c.getContext('2d',{willReadFrequently:true});m.save();m.setTransform(1,0,0,1,0,0);m.globalAlpha=1;m.globalCompositeOperation='source-over';m.drawImage(v.ren,0,0);tegnMerke(m,stilNaa(),...merkepunkt(l,u,c.width,c.height),v.vis.prikk);m.restore();settTittel();husk()};
 document.querySelectorAll('[data-merke]').forEach(b=>b.onclick=()=>{v.merke=v.vis.prikk=+b.dataset.merke;nyMerke()});
 document.querySelectorAll('[data-mfarge]').forEach(b=>b.onclick=()=>{v.mfarge=+b.dataset.mfarge;nyMerke()});
 // flytt markoeren: kartet dras under en markoer som staar stille midt paa skjermen
